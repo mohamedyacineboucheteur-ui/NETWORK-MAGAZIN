@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مجلة الشبكات - NETWORKING MAGAZINE | العدد الأول | الإصدار الخاص</title>
+  <!-- Google Fonts: Cairo, Tajawal, Amiri & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'sans-serif'],
+            serif: ['Amiri', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#040b16',
+              900: '#081526',
+              800: '#0f2542',
+              700: '#163661',
+            },
+            paper: {
+              50: '#fdfcf9',
+              100: '#f8f6f0',
+              200: '#efece2',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --paper-bg: #fcfbf7;
+      --ink-color: #131c2e;
+      --accent-cyan: #0284c7;
+      --accent-gold: #b45309;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 50% 35%, #16263d 0%, #070d17 75%, #03060c 100%);
+      color: #f8fafc;
+      font-family: 'Cairo', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Subtle Ambient Desk Grid */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Magazine Stage & 3D Perspective */
+    .stage-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      perspective: 2600px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .magazine-book {
+      position: relative;
+      width: 100%;
+      max-width: 1220px;
+      height: 760px;
+      max-height: calc(100vh - 135px);
+      min-height: 540px;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    /* Spread Container */
+    .spread {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-radius: 10px;
+      box-shadow:
+        0 30px 70px -15px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(255, 255, 255, 0.08);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform-origin: center center;
+      transition: opacity 0.45s ease, transform 0.65s cubic-bezier(0.23, 1, 0.32, 1), visibility 0.45s;
+      overflow: hidden;
+      background: var(--paper-bg);
+    }
+
+    .spread.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: rotateY(0deg) scale(1);
+      z-index: 5;
+    }
+
+    /* 3D Page Turn Transitions (RTL aware) */
+    .spread.flip-out-next {
+      opacity: 0;
+      transform: rotateY(18deg) scale(0.97);
+    }
+    .spread.flip-out-prev {
+      opacity: 0;
+      transform: rotateY(-18deg) scale(0.97);
+    }
+
+    /* Single Cover Mode (Front / Back Cover centered like a closed magazine) */
+    .spread.single-cover-mode {
+      grid-template-columns: 1fr;
+      max-width: 610px;
+      margin: 0 auto;
+    }
+
+    /* Realistic Paper Sheet & Texture */
+    .mag-page {
+      position: relative;
+      background-color: var(--paper-bg);
+      background-image:
+        radial-gradient(rgba(15, 23, 42, 0.025) 1px, transparent 0),
+        linear-gradient(180deg, rgba(255,255,255,0.7) 0%, rgba(244,241,234,0.4) 100%);
+      background-size: 16px 16px, 100% 100%;
+      color: var(--ink-color);
+      padding: 26px 32px 22px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+
+    .mag-page::-webkit-scrollbar {
+      width: 5px;
+    }
+    .mag-page::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 999px;
+    }
+
+    /* Central Spine Shadows for Facing Pages (RTL: Right page is even/first in grid, Left page is odd/second) */
+    .spread:not(.single-cover-mode) .page-right {
+      border-left: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow: inset 24px 0 34px -22px rgba(15, 23, 42, 0.24);
+    }
+
+    .spread:not(.single-cover-mode) .page-left {
+      box-shadow: inset -24px 0 34px -22px rgba(15, 23, 42, 0.24);
+    }
+
+    /* Editorial Typography & Drop Cap */
+    .editorial-lead::first-letter {
+      float: right;
+      font-family: 'Amiri', serif;
+      font-size: 3.1rem;
+      line-height: 0.85;
+      padding-left: 10px;
+      padding-top: 4px;
+      font-weight: 700;
+      color: #0284c7;
+    }
+
+    .pull-quote {
+      border-right: 4px solid #0284c7;
+      background: linear-gradient(90deg, rgba(2, 132, 199, 0.03) 0%, rgba(2, 132, 199, 0.09) 100%);
+      padding: 10px 14px;
+      font-family: 'Amiri', serif;
+      font-size: 1.08rem;
+      line-height: 1.55;
+      color: #0f2542;
+      border-radius: 6px 0 0 6px;
+    }
+
+    .running-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .running-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #475569;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 7px;
+      margin-top: 12px;
+      flex-shrink: 0;
+    }
+
+    .page-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #0f2542;
+      color: #38bdf8;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    /* Front Cover Luxury Styling */
+    .front-cover-sheet {
+      background:
+        radial-gradient(circle at 25% 32%, rgba(14, 165, 233, 0.26) 0%, transparent 48%),
+        radial-gradient(circle at 82% 78%, rgba(245, 158, 11, 0.16) 0%, transparent 45%),
+        linear-gradient(155deg, #040c18 0%, #0a1d36 52%, #051021 100%);
+      color: #ffffff;
+      padding: 28px 32px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Animated Subtle Pulse for Cover Globe */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .cover-graphic-float {
+      animation: floatSlow 6s ease-in-out infinite;
+    }
+
+    /* Mobile Responsive Adaptation (Single Page View on Small Screens) */
+    @media (max-width: 960px) {
+      .magazine-book {
+        height: auto;
+        min-height: 76vh;
+        max-height: none;
+      }
+      .spread {
+        position: relative;
+        display: none;
+        grid-template-columns: 1fr;
+        border-radius: 12px;
+      }
+      .spread.active {
+        display: grid;
+      }
+      .spread.single-cover-mode {
+        max-width: 100%;
+      }
+      .spread:not(.single-cover-mode) .page-right {
+        border-left: none;
+        border-bottom: 3px dashed #cbd5e1;
+        box-shadow: none;
+      }
+      .spread:not(.single-cover-mode) .page-left {
+        box-shadow: none;
+      }
+      .mag-page {
+        padding: 20px 18px;
+        overflow-y: visible;
+      }
+    }
+
+    /* Print Styling */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      body::before, .top-toolbar, .bottom-controls, .toc-drawer-backdrop, #toc-drawer {
+        display: none !important;
+      }
+      .stage-wrapper {
+        display: block !important;
+        padding: 0 !important;
+      }
+      .magazine-book {
+        height: auto !important;
+        max-height: none !important;
+        max-width: 100% !important;
+        transform: none !important;
+      }
+      .spread {
+        position: relative !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        page-break-after: always;
+        break-after: page;
+        box-shadow: none !important;
+        margin-bottom: 20px;
+        border: 1px solid #cbd5e1;
+      }
+      .spread.single-cover-mode {
+        grid-template-columns: 1fr !important;
+        max-width: 100% !important;
+      }
+      .mag-page {
+        overflow: visible !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Editorial Header Bar -->
+  <header class="top-toolbar relative z-30 bg-navy-950/90 backdrop-blur-md border-b border-sky-500/20 px-4 py-2.5 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <button id="btn-toc" type="button" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 text-sm font-bold transition cursor-pointer" title="فهرس المحتويات">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+        <span>فهرس العدد</span>
+      </button>
+      <div class="hidden sm:flex flex-col">
+        <span class="text-xs font-extrabold tracking-wider text-sky-400">NETWORKING MAGAZINE</span>
+        <span class="text-sm font-bold text-white">مجلة الشبكات — العدد الأول | الإصدار الخاص</span>
+      </div>
+    </div>
+
+    <!-- Quick Spread Indicator Pills -->
+    <div class="hidden lg:flex items-center gap-1.5 bg-navy-900/90 px-2.5 py-1.5 rounded-xl border border-slate-700/70" id="spread-dots">
+      <!-- Populated dynamically via JS -->
+    </div>
+
+    <!-- Zoom, Print & Fullscreen Controls -->
+    <div class="flex items-center gap-2">
+      <div class="hidden md:flex items-center bg-navy-900 rounded-lg border border-slate-700/70 p-0.5">
+        <button id="btn-zoom-out" type="button" class="px-2.5 py-1 text-slate-300 hover:text-white text-sm font-bold rounded-md hover:bg-slate-800 transition cursor-pointer" title="تصغير">−</button>
+        <span id="zoom-label" class="px-2 text-xs font-mono text-sky-300">100%</span>
+        <button id="btn-zoom-in" type="button" class="px-2.5 py-1 text-slate-300 hover:text-white text-sm font-bold rounded-md hover:bg-slate-800 transition cursor-pointer" title="تكبير">+</button>
+      </div>
+
+      <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer" title="طباعة أو حفظ PDF">
+        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+        </svg>
+        <span class="hidden sm:inline">طباعة / PDF</span>
+      </button>
+
+      <button id="btn-fullscreen" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer" title="ملء الشاشة">
+        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+        <span class="hidden sm:inline">ملء الشاشة</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Table of Contents Drawer -->
+  <div id="toc-backdrop" class="toc-drawer-backdrop fixed inset-0 bg-black/65 backdrop-blur-xs z-40 hidden transition-opacity"></div>
+  <aside id="toc-drawer" class="fixed top-0 right-0 h-full w-80 max-w-[88vw] bg-navy-900 border-l border-sky-500/30 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+      <div>
+        <span class="text-xs font-mono text-sky-400 uppercase">ISSUE 01 DIRECTORY</span>
+        <h2 class="text-lg font-extrabold text-white">فهرس صفحات المجلة</h2>
+      </div>
+      <button id="btn-close-toc" type="button" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">✕</button>
+    </div>
+    <nav class="p-4 flex-1 overflow-y-auto space-y-2">
+      <button data-goto="0" class="toc-item w-full text-right p-3 rounded-xl bg-slate-800/70 hover:bg-sky-500/20 border border-slate-700/80 hover:border-sky-400/50 transition flex items-center justify-between cursor-pointer">
+        <div>
+          <div class="text-xs text-sky-400 font-bold">الغلاف الرئيسي</div>
+          <div class="text-sm font-extrabold text-white">مجلة الشبكات — الإصدار الخاص</div>
+        </div>
+        <span class="font-mono text-xs bg-navy-950 px-2 py-1 rounded text-sky-300">صفحة 1</span>
+      </button>
+
+      <button data-goto="1" class="toc-item w-full text-right p-3 rounded-xl bg-slate-800/70 hover:bg-sky-500/20 border border-slate-700/80 hover:border-sky-400/50 transition flex items-center justify-between cursor-pointer">
+        <div>
+          <div class="text-xs text-amber-400 font-bold">الافتتاحية + الوحدة الأولى</div>
+          <div class="text-sm font-extrabold text-white">المختبر الرقمي عبر Packet Tracer</div>
+        </div>
+        <span class="font-mono text-xs bg-navy-950 px-2 py-1 rounded text-sky-300">2 - 3</span>
+      </button>
+
+      <button data-goto="2" class="toc-item w-full text-right p-3 rounded-xl bg-slate-800/70 hover:bg-sky-500/20 border border-slate-700/80 hover:border-sky-400/50 transition flex items-center justify-between cursor-pointer">
+        <div>
+          <div class="text-xs text-sky-400 font-bold">الوحدة الثانية — الدرس الثاني</div>
+          <div class="text-sm font-extrabold text-white">الهياكل والكابلات والمنافذ</div>
+        </div>
+        <span class="font-mono text-xs bg-navy-950 px-2 py-1 rounded text-sky-300">4 - 5</span>
+      </button>
+
+      <button data-goto="3" class="toc-item w-full text-right p-3 rounded-xl bg-slate-800/70 hover:bg-sky-500/20 border border-slate-700/80 hover:border-sky-400/50 transition flex items-center justify-between cursor-pointer">
+        <div>
+          <div class="text-xs text-sky-400 font-bold">الوحدة الثالثة — الدرس الثالث</div>
+          <div class="text-sm font-extrabold text-white">عتاد الشبكات الذكي (Devices)</div>
+        </div>
+        <span class="font-mono text-xs bg-navy-950 px-2 py-1 rounded text-sky-300">6 - 7</span>
+      </button>
+
+      <button data-goto="4" class="toc-item w-full text-right p-3 rounded-xl bg-slate-800/70 hover:bg-sky-500/20 border border-slate-700/80 hover:border-sky-400/50 transition flex items-center justify-between cursor-pointer">
+        <div>
+          <div class="text-xs text-sky-400 font-bold">الوحدة الرابعة — الدرس الرابع</div>
+          <div class="text-sm font-extrabold text-white">هندسة الشبكات الافتراضية VLANs</div>
+        </div>
+        <span class="font-mono text-xs bg-navy-950 px-2 py-1 rounded text-sky-300">8 - 9</span>
+      </button>
+
+      <button data-goto="5" class="toc-item w-full text-right p-3 rounded-xl bg-slate-800/70 hover:bg-sky-500/20 border border-slate-700/80 hover:border-sky-400/50 transition flex items-center justify-between cursor-pointer">
+        <div>
+          <div class="text-xs text-sky-400 font-bold">الوحدة الخامسة — الدرس الخامس</div>
+          <div class="text-sm font-extrabold text-white">رحلة البيانات عبر طبقات OSI</div>
+        </div>
+        <span class="font-mono text-xs bg-navy-950 px-2 py-1 rounded text-sky-300">10 - 11</span>
+      </button>
+
+      <button data-goto="6" class="toc-item w-full text-right p-3 rounded-xl bg-slate-800/70 hover:bg-sky-500/20 border border-slate-700/80 hover:border-sky-400/50 transition flex items-center justify-between cursor-pointer">
+        <div>
+          <div class="text-xs text-emerald-400 font-bold">الغلاف الخلفي التفاعلي</div>
+          <div class="text-sm font-extrabold text-white">ركن التحدي التطبيقي والاختبار</div>
+        </div>
+        <span class="font-mono text-xs bg-navy-950 px-2 py-1 rounded text-sky-300">صفحة 12</span>
+      </button>
+    </nav>
+    <div class="p-4 border-t border-slate-800 text-xs text-slate-400 text-center">
+      استخدم أسهم لوحة المفاتيح <span class="text-sky-400 font-mono">← / →</span> لتقليب الصفحات
+    </div>
+  </aside>
+
+  <!-- Main 3D Magazine Stage -->
+  <main class="stage-wrapper" id="stage-wrapper">
+    <div class="magazine-book" id="magazine-book">
+
+      <!-- =========================================================
+           SPREAD 0: FRONT COVER (Page 1)
+      ========================================================== -->
+      <section class="spread single-cover-mode active" data-spread="0" aria-label="غلاف المجلة">
+        <div class="front-cover-sheet rounded-xl border border-sky-400/30">
+          <!-- Decorative Inner Frame -->
+          <div class="absolute inset-3 border border-sky-300/25 rounded-lg pointer-events-none"></div>
+
+          <!-- Top Masthead -->
+          <div class="relative z-10 text-center pt-1">
+            <div class="flex items-center justify-between text-[11px] font-bold text-sky-300/90 border-b border-sky-400/25 pb-2 mb-3">
+              <span>العدد الأول | الإصدار الخاص</span>
+              <span class="font-mono tracking-widest">ISSN 2027-NET1</span>
+              <span>طبعة رقمية تفاعلية</span>
+            </div>
+
+            <h1 class="text-5xl sm:text-6xl font-black tracking-tight text-white drop-shadow-[0_4px_20px_rgba(14,165,233,0.45)] leading-tight">
+              مجلة الشبكات
+            </h1>
+            <div class="mt-1.5 inline-block px-4 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 font-mono text-xs sm:text-sm font-bold tracking-[0.22em]">
+              NETWORKING MAGAZINE
+            </div>
+            <p class="mt-3 text-base sm:text-lg font-bold text-amber-300">
+              دليلك الشامل لربط وإدارة الشبكات من الصفر إلى الاحتراف
+            </p>
+          </div>
+
+          <!-- Centerpiece Holographic Network Globe SVG -->
+          <div class="relative z-10 my-3 flex justify-center cover-graphic-float">
+            <svg viewBox="0 0 420 220" class="w-full max-w-[380px] h-auto drop-shadow-[0_0_25px_rgba(56,189,248,0.35)]">
+              <defs>
+                <radialGradient id="globeGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45" />
+                  <stop offset="70%" stop-color="#0284c7" stop-opacity="0.12" />
+                  <stop offset="100%" stop-color="#040c18" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="fiberCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.1" />
+                  <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.95" />
+                  <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.9" />
+                </linearGradient>
+              </defs>
+
+              <circle cx="210" cy="110" r="102" fill="url(#globeGlow)" />
+
+              <!-- Data Streams Left & Right -->
+              <path d="M 15 65 C 85 65, 105 90, 145 95" fill="none" stroke="url(#fiberCyan)" stroke-width="2" />
+              <path d="M 10 110 L 140 110" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-dasharray="6 4" />
+              <path d="M 15 155 C 85 155, 105 130, 145 125" fill="none" stroke="url(#fiberCyan)" stroke-width="2" />
+
+              <path d="M 405 65 C 335 65, 315 90, 275 95" fill="none" stroke="url(#fiberCyan)" stroke-width="2" />
+              <path d="M 410 110 L 280 110" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="6 4" />
+              <path d="M 405 155 C 335 155, 315 130, 275 125" fill="none" stroke="url(#fiberCyan)" stroke-width="2" />
+
+              <!-- Central Wireframe Sphere -->
+              <circle cx="210" cy="110" r="68" fill="#071930" stroke="#38bdf8" stroke-width="2" />
+              <ellipse cx="210" cy="110" rx="68" ry="24" fill="none" stroke="#38bdf8" stroke-width="1.2" opacity="0.7" />
+              <ellipse cx="210" cy="110" rx="68" ry="48" fill="none" stroke="#38bdf8" stroke-width="1" opacity="0.45" />
+              <ellipse cx="210" cy="110" rx="28" ry="68" fill="none" stroke="#38bdf8" stroke-width="1.2" opacity="0.7" />
+              <ellipse cx="210" cy="110" rx="52" ry="68" fill="none" stroke="#38bdf8" stroke-width="1" opacity="0.45" />
+
+              <!-- Glowing Nodes -->
+              <circle cx="176" cy="92" r="4" fill="#fbbf24" />
+              <circle cx="242" cy="88" r="4" fill="#38bdf8" />
+              <circle cx="210" cy="110" r="5" fill="#ffffff" />
+              <circle cx="184" cy="134" r="3.5" fill="#38bdf8" />
+              <circle cx="238" cy="130" r="4" fill="#fbbf24" />
+              <line x1="176" y1="92" x2="210" y2="110" stroke="#fbbf24" stroke-width="1.3" />
+              <line x1="210" y1="110" x2="242" y2="88" stroke="#38bdf8" stroke-width="1.3" />
+              <line x1="210" y1="110" x2="238" y2="130" stroke="#fbbf24" stroke-width="1.3" />
+
+              <!-- Side Badges -->
+              <rect x="14" y="48" width="66" height="22" rx="5" fill="#0f294a" stroke="#38bdf8" stroke-width="1" />
+              <text x="47" y="63" text-anchor="middle" fill="#e0f2fe" font-family="JetBrains Mono" font-size="10" font-weight="700">VLAN 802.1Q</text>
+
+              <rect x="340" y="48" width="66" height="22" rx="5" fill="#0f294a" stroke="#f59e0b" stroke-width="1" />
+              <text x="373" y="63" text-anchor="middle" fill="#fef3c7" font-family="JetBrains Mono" font-size="10" font-weight="700">OSI 7-LAYER</text>
+
+              <rect x="14" y="148" width="66" height="22" rx="5" fill="#0f294a" stroke="#38bdf8" stroke-width="1" />
+              <text x="47" y="163" text-anchor="middle" fill="#e0f2fe" font-family="JetBrains Mono" font-size="10" font-weight="700">TCP/IP</text>
+
+              <rect x="340" y="148" width="66" height="22" rx="5" fill="#0f294a" stroke="#f59e0b" stroke-width="1" />
+              <text x="373" y="163" text-anchor="middle" fill="#fef3c7" font-family="JetBrains Mono" font-size="10" font-weight="700">PACKET LAB</text>
+            </svg>
+          </div>
+
+          <!-- Cover Feature Headlines & Action Footer -->
+          <div class="relative z-10 space-y-3">
+            <div class="grid grid-cols-2 gap-2.5 text-right">
+              <div class="bg-navy-900/80 border-r-4 border-sky-400 p-2.5 rounded-l-lg">
+                <span class="text-[11px] font-bold text-sky-400 block">مختبر عملي شامل</span>
+                <span class="text-xs sm:text-sm font-extrabold text-white">تصميم الشبكات عبر Cisco Packet Tracer</span>
+              </div>
+              <div class="bg-navy-900/80 border-r-4 border-amber-400 p-2.5 rounded-l-lg">
+                <span class="text-[11px] font-bold text-amber-400 block">هندسة العتاد</span>
+                <span class="text-xs sm:text-sm font-extrabold text-white">الفرق بين Router و Switch و Modem</span>
+              </div>
+              <div class="bg-navy-900/80 border-r-4 border-emerald-400 p-2.5 rounded-l-lg">
+                <span class="text-[11px] font-bold text-emerald-400 block">تطبيق مؤسسي</span>
+                <span class="text-xs sm:text-sm font-extrabold text-white">تقسيم وعزل الشبكات الافتراضية VLANs</span>
+              </div>
+              <div class="bg-navy-900/80 border-r-4 border-purple-400 p-2.5 rounded-l-lg">
+                <span class="text-[11px] font-bold text-purple-400 block">أسرار البروتوكولات</span>
+                <span class="text-xs sm:text-sm font-extrabold text-white">رحلة البيانات عبر طبقات نموذج OSI</span>
+              </div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-between gap-4 border-t border-sky-400/20">
+              <!-- Realistic Issue Barcode -->
+              <div class="bg-white px-2.5 py-1.5 rounded flex items-center gap-2 text-slate-900">
+                <svg class="w-16 h-7" viewBox="0 0 80 30">
+                  <rect x="2" y="2" width="2" height="22" fill="#000" />
+                  <rect x="6" y="2" width="4" height="22" fill="#000" />
+                  <rect x="13" y="2" width="1.5" height="22" fill="#000" />
+                  <rect x="17" y="2" width="3" height="22" fill="#000" />
+                  <rect x="23" y="2" width="2" height="22" fill="#000" />
+                  <rect x="28" y="2" width="4" height="22" fill="#000" />
+                  <rect x="35" y="2" width="1.5" height="22" fill="#000" />
+                  <rect x="40" y="2" width="3" height="22" fill="#000" />
+                  <rect x="46" y="2" width="2" height="22" fill="#000" />
+                  <rect x="51" y="2" width="4" height="22" fill="#000" />
+                  <rect x="58" y="2" width="2" height="22" fill="#000" />
+                  <rect x="63" y="2" width="3" height="22" fill="#000" />
+                  <rect x="69" y="2" width="2" height="22" fill="#000" />
+                  <rect x="74" y="2" width="3" height="22" fill="#000" />
+                  <text x="40" y="29" text-anchor="middle" font-family="monospace" font-size="6" fill="#000">9 772027 001005</text>
+                </svg>
+                <div class="text-[10px] font-mono font-bold leading-tight">
+                  <div>ISSUE 01</div>
+                  <div class="text-sky-700">FREE EDITION</div>
+                </div>
+              </div>
+
+              <button id="btn-open-issue" type="button" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-gradient-to-l from-sky-500 to-cyan-400 hover:from-sky-400 hover:to-cyan-300 text-navy-950 font-black text-base shadow-[0_0_25px_rgba(56,189,248,0.5)] transition transform hover:scale-[1.02] cursor-pointer">
+                <span>افتح العدد</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SPREAD 1 (Pages 2 - 3): Editorial TOC & Unit 1 / Lesson 1
+      ========================================================== -->
+      <section class="spread" data-spread="1" aria-label="الصفحتان 2 و 3">
+        <!-- PAGE 2 (Right Page in RTL): Editorial Intro & Table of Contents -->
+        <article class="mag-page page-right">
+          <div>
+            <div class="running-header">
+              <span>مجلة الشبكات — العدد الأول</span>
+              <span>الافتتاحية وفهرس المحتويات</span>
+            </div>
+
+            <div class="mb-3">
+              <span class="inline-block px-2.5 py-0.5 rounded bg-sky-100 text-sky-800 text-xs font-extrabold mb-1">كلمة التحرير</span>
+              <h2 class="text-2xl font-black text-navy-900 leading-snug">لماذا نبدأ رحلة الشبكات من المحاكاة الذكية؟</h2>
+            </div>
+
+            <p class="editorial-lead text-sm leading-relaxed text-slate-700 mb-3 text-justify">
+              في عالمٍ تترابط فيه المؤسسات والمستشفيات والبنوك عبر ملايين المسارات الرقمية في الثانية الواحدة، لم يعد فهم هندسة الشبكات ترفًا تقنيًا بل ضرورة أساسية لكل مهندس وتقني. في هذا العدد التأسيسي نأخذك خطوة بخطوة من بناء مختبرك الافتراضي الأول، مرورًا بفهم العتاد والكابلات، وصولًا إلى عزل الشبكات الافتراضية وتتبع رحلة كل بت عبر طبقات نموذج OSI.
+            </p>
+
+            <blockquote class="pull-quote mb-4">
+              «المهندس المحترف لا يحفظ أوامر الأجهزة فحسب، بل يرى مسار الحزمة بعينيه من لحظة ضغط زر الإرسال وحتى وصول الإشارة عبر الكابل.»
+            </blockquote>
+
+            <div class="border-t-2 border-navy-900 pt-2.5">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-base font-black text-navy-900">فهرس الوحدات الخمس</h3>
+                <span class="text-[11px] font-bold text-sky-700">انقر للانتقال المباشر ↙</span>
+              </div>
+
+              <div class="space-y-2">
+                <button data-goto="1" class="w-full text-right p-2 rounded-lg bg-slate-100 hover:bg-sky-50 border border-slate-200 hover:border-sky-400 transition flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span class="text-xs font-extrabold text-sky-700">الوحدة 01 •</span>
+                    <span class="text-xs font-bold text-navy-900">بيئة العمل والمحاكاة الافتراضية (Packet Tracer)</span>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-slate-600">ص 03</span>
+                </button>
+
+                <button data-goto="2" class="w-full text-right p-2 rounded-lg bg-slate-100 hover:bg-sky-50 border border-slate-200 hover:border-sky-400 transition flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span class="text-xs font-extrabold text-sky-700">الوحدة 02 •</span>
+                    <span class="text-xs font-bold text-navy-900">البنية التحتية: الهياكل والكابلات والمنافذ</span>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-slate-600">ص 04-05</span>
+                </button>
+
+                <button data-goto="3" class="w-full text-right p-2 rounded-lg bg-slate-100 hover:bg-sky-50 border border-slate-200 hover:border-sky-400 transition flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span class="text-xs font-extrabold text-sky-700">الوحدة 03 •</span>
+                    <span class="text-xs font-bold text-navy-900">عتاد الشبكات الذكي (Router, Switch, Modem)</span>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-slate-600">ص 06-07</span>
+                </button>
+
+                <button data-goto="4" class="w-full text-right p-2 rounded-lg bg-slate-100 hover:bg-sky-50 border border-slate-200 hover:border-sky-400 transition flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span class="text-xs font-extrabold text-sky-700">الوحدة 04 •</span>
+                    <span class="text-xs font-bold text-navy-900">هندسة الشبكات الافتراضية وعزل الأقسام (VLANs)</span>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-slate-600">ص 08-09</span>
+                </button>
+
+                <button data-goto="5" class="w-full text-right p-2 rounded-lg bg-slate-100 hover:bg-sky-50 border border-slate-200 hover:border-sky-400 transition flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span class="text-xs font-extrabold text-sky-700">الوحدة 05 •</span>
+                    <span class="text-xs font-bold text-navy-900">رحلة تغليف البيانات عبر طبقات نموذج OSI</span>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-slate-600">ص 10-11</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>NETWORKING MAGAZINE • ISSUE 01</span>
+            <span class="page-badge">02</span>
+          </div>
+        </article>
+
+        <!-- PAGE 3 (Left Page in RTL): Unit 1 / Lesson 1 -->
+        <article class="mag-page page-left">
+          <div>
+            <div class="running-header">
+              <span>الوحدة الأولى • بيئة المحاكاة</span>
+              <span>CISCO PACKET TRACER LAB</span>
+            </div>
+
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded bg-navy-900 text-sky-400 font-mono text-xs font-bold">UNIT 01</span>
+              <span class="text-xs font-extrabold text-amber-700">الدرس الأول</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black text-navy-900 mb-2 leading-tight">
+              المختبر الرقمي عبر Cisco Packet Tracer
+            </h2>
+
+            <p class="text-xs sm:text-sm leading-relaxed text-slate-700 mb-3 text-justify">
+              لبدء تعلم ربط الشبكات وتطبيق السيناريوهات الهندسية دون الحاجة إلى شراء معدات مادية باهظة التكلفة، نعتمد على برنامج <strong class="font-mono text-sky-800">Cisco Packet Tracer</strong>. يوفّر هذا البرنامج بيئة محاكاة تفاعلية تتيح سحب أجهزة الراوتر والسويتش والخوادم والحواسيب وتوصيلها بالكابلات واختبار الاتصال في بيئة آمنة.
+            </p>
+
+            <!-- Custom SVG Technical Diagram: Virtual Network Lab Workspace -->
+            <figure class="my-2.5 bg-navy-950 rounded-xl p-2.5 border border-slate-300 shadow-sm">
+              <svg viewBox="0 0 520 225" class="w-full h-auto">
+                <rect x="0" y="0" width="520" height="225" rx="8" fill="#061224" />
+                <!-- Header Bar inside Simulator -->
+                <rect x="10" y="10" width="500" height="24" rx="4" fill="#0f2542" />
+                <circle cx="24" cy="22" r="4" fill="#ef4444" />
+                <circle cx="36" cy="22" r="4" fill="#f59e0b" />
+                <circle cx="48" cy="22" r="4" fill="#10b981" />
+                <text x="260" y="26" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono" font-size="10" font-weight="700">Cisco Packet Tracer — Logical Workspace [Lab_01.pkt]</text>
+
+                <!-- Router Node (Top Center) -->
+                <g transform="translate(225, 48)">
+                  <rect x="0" y="0" width="70" height="34" rx="6" fill="#0284c7" stroke="#bae6fd" stroke-width="1.5" />
+                  <text x="35" y="15" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="9" font-weight="700">ROUTER</text>
+                  <text x="35" y="27" text-anchor="middle" fill="#e0f2fe" font-family="JetBrains Mono" font-size="8">192.168.1.1</text>
+                </g>
+
+                <!-- Switch Node (Middle Center) -->
+                <g transform="translate(195, 112)">
+                  <rect x="0" y="0" width="130" height="32" rx="5" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+                  <text x="65" y="14" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="9" font-weight="700">2960-24TT SWITCH</text>
+                  <!-- Mini Ports -->
+                  <rect x="20" y="20" width="8" height="6" fill="#10b981" />
+                  <rect x="34" y="20" width="8" height="6" fill="#10b981" />
+                  <rect x="48" y="20" width="8" height="6" fill="#10b981" />
+                  <rect x="62" y="20" width="8" height="6" fill="#10b981" />
+                  <rect x="76" y="20" width="8" height="6" fill="#38bdf8" />
+                  <rect x="90" y="20" width="8" height="6" fill="#64748b" />
+                </g>
+
+                <!-- Links Router <-> Switch -->
+                <line x1="260" y1="82" x2="260" y2="112" stroke="#38bdf8" stroke-width="2" />
+                <circle cx="260" cy="87" r="3" fill="#10b981" />
+                <circle cx="260" cy="107" r="3" fill="#10b981" />
+
+                <!-- Bottom Devices: PC1, PC2, Server -->
+                <!-- PC1 -->
+                <g transform="translate(55, 168)">
+                  <rect x="0" y="0" width="88" height="42" rx="5" fill="#0f2542" stroke="#64748b" stroke-width="1.2" />
+                  <text x="44" y="16" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="9" font-weight="700">PC-01</text>
+                  <text x="44" y="30" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="8">192.168.1.10</text>
+                </g>
+                <!-- PC2 -->
+                <g transform="translate(216, 168)">
+                  <rect x="0" y="0" width="88" height="42" rx="5" fill="#0f2542" stroke="#64748b" stroke-width="1.2" />
+                  <text x="44" y="16" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="9" font-weight="700">PC-02</text>
+                  <text x="44" y="30" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="8">192.168.1.11</text>
+                </g>
+                <!-- Server -->
+                <g transform="translate(377, 168)">
+                  <rect x="0" y="0" width="88" height="42" rx="5" fill="#0f2542" stroke="#f59e0b" stroke-width="1.2" />
+                  <text x="44" y="16" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="9" font-weight="700">DHCP/WEB SRV</text>
+                  <text x="44" y="30" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono" font-size="8">192.168.1.254</text>
+                </g>
+
+                <!-- Links Switch -> End Devices -->
+                <line x1="215" y1="144" x2="99" y2="168" stroke="#38bdf8" stroke-width="1.8" />
+                <circle cx="105" cy="166" r="3" fill="#10b981" />
+
+                <line x1="260" y1="144" x2="260" y2="168" stroke="#38bdf8" stroke-width="1.8" />
+                <circle cx="260" cy="164" r="3" fill="#10b981" />
+
+                <line x1="305" y1="144" x2="421" y2="168" stroke="#f59e0b" stroke-width="1.8" />
+                <circle cx="415" cy="166" r="3" fill="#10b981" />
+              </svg>
+              <figcaption class="text-[11px] text-sky-300 font-semibold text-center mt-1.5">
+                شكل 1.1: مساحة العمل المنطقية وربط الراوتر والسويتش والأجهزة الطرفية مع مؤشرات الاتصال الخضراء
+              </figcaption>
+            </figure>
+
+            <!-- Step-by-step Setup Guide -->
+            <div class="bg-sky-50/90 border border-sky-200 rounded-xl p-3">
+              <h3 class="text-xs font-black text-navy-900 mb-2">خطوات تجهيز بيئة التدريب في 3 مراحل:</h3>
+              <ol class="space-y-1.5 text-xs text-slate-800 list-decimal list-inside">
+                <li><strong>التحميل والتسجيل:</strong> إنشاء حساب مجاني في منصة <span class="font-mono text-sky-800 font-bold">Cisco NetAcad</span> وتنزيل نسخة البرنامج المناسبة لنظامك.</li>
+                <li><strong>التثبيت السريع:</strong> تشغيل المثبّت والموافقة على الاتفاقية (<span class="font-mono">I Agree</span>) ثم إكمال التثبيت حتى فتح واجهة العمل.</li>
+                <li><strong>بناء واختبار الشبكة:</strong> سحب الأجهزة، اختيار الكابل المناسب لكل منفذ، ثم إرسال حزمة اختبار (<span class="font-mono text-emerald-700 font-bold">Simple PDU / Ping</span>).</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الدرس 01 • المختبر الرقمي الافتراضي</span>
+            <span class="page-badge">03</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- =========================================================
+           SPREAD 2 (Pages 4 - 5): Unit 2 / Lesson 2 (Topology & Cables)
+      ========================================================== -->
+      <section class="spread" data-spread="2" aria-label="الصفحتان 4 و 5">
+        <!-- PAGE 4 (Right Page): Network Scopes & Topologies -->
+        <article class="mag-page page-right">
+          <div>
+            <div class="running-header">
+              <span>الوحدة الثانية • البنية التحتية</span>
+              <span>TOPOLOGY & NETWORK SCOPES</span>
+            </div>
+
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded bg-navy-900 text-sky-400 font-mono text-xs font-bold">UNIT 02</span>
+              <span class="text-xs font-extrabold text-amber-700">الدرس الثاني</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black text-navy-900 mb-2 leading-tight">
+              كيف تتصل الأجهزة ببعضها؟ الهياكل ونطاقات الشبكة
+            </h2>
+
+            <p class="editorial-lead text-xs sm:text-sm leading-relaxed text-slate-700 mb-3 text-justify">
+              لا تُمدّ الكابلات وتُوزع الأجهزة عشوائيًا، بل تخضع لتصميم هندسي يُسمى هيكل الشبكة (<strong class="font-mono text-sky-800">Topology</strong>). يحدد هذا التصميم طريقة ارتباط العقد ببعضها ومسار تدفق البيانات سواء عبر الأسلاك النحاسية والألياف الضوئية أو عبر الموجات اللاسلكية والبلوتوث.
+            </p>
+
+            <!-- PAN vs LAN Cards -->
+            <div class="grid grid-cols-2 gap-2.5 mb-3">
+              <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-200">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-mono text-xs font-black text-sky-700">PAN</span>
+                  <span class="text-[10px] font-bold bg-sky-200/70 text-sky-900 px-1.5 py-0.5 rounded">نطاق ~10 أمتار</span>
+                </div>
+                <h4 class="text-xs font-extrabold text-navy-900 mb-1">الشبكة الشخصية</h4>
+                <p class="text-[11px] text-slate-600 leading-snug">
+                  تربط أجهزتك القريبة جدًا مثل الهاتف الذكي، الحاسوب المحمول، والسماعات اللاسلكية عبر تقنية <span class="font-mono">Bluetooth</span>.
+                </p>
+              </div>
+
+              <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-200">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-mono text-xs font-black text-amber-700">LAN</span>
+                  <span class="text-[10px] font-bold bg-amber-200/70 text-amber-900 px-1.5 py-0.5 rounded">مبنى أو مكتب</span>
+                </div>
+                <h4 class="text-xs font-extrabold text-navy-900 mb-1">الشبكة المحلية</h4>
+                <p class="text-[11px] text-slate-600 leading-snug">
+                  تربط الحواسيب والطابعات والخوادم داخل منزل أو شركة أو مستشفى باستخدام السويتش والكابلات أو <span class="font-mono">Wi-Fi</span>.
+                </p>
+              </div>
+            </div>
+
+            <!-- Custom SVG Diagram: Star vs Mesh Topology -->
+            <figure class="bg-navy-950 rounded-xl p-2.5 border border-slate-300">
+              <svg viewBox="0 0 500 185" class="w-full h-auto">
+                <rect x="0" y="0" width="500" height="185" rx="8" fill="#071326" />
+                <line x1="250" y1="15" x2="250" y2="170" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4 4" />
+
+                <!-- Left Side: Star Topology -->
+                <text x="125" y="24" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="11" font-weight="700">STAR TOPOLOGY (نجمي)</text>
+                <line x1="125" y1="95" x2="65" y2="55" stroke="#38bdf8" stroke-width="1.8" />
+                <line x1="125" y1="95" x2="185" y2="55" stroke="#38bdf8" stroke-width="1.8" />
+                <line x1="125" y1="95" x2="65" y2="135" stroke="#38bdf8" stroke-width="1.8" />
+                <line x1="125" y1="95" x2="185" y2="135" stroke="#38bdf8" stroke-width="1.8" />
+                <!-- Central Switch -->
+                <rect x="103" y="81" width="44" height="28" rx="5" fill="#0284c7" stroke="#fff" stroke-width="1.2" />
+                <text x="125" y="99" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="8" font-weight="700">SWITCH</text>
+                <!-- Outer Nodes -->
+                <circle cx="65" cy="55" r="11" fill="#0f2542" stroke="#38bdf8" stroke-width="1.5" />
+                <circle cx="185" cy="55" r="11" fill="#0f2542" stroke="#38bdf8" stroke-width="1.5" />
+                <circle cx="65" cy="135" r="11" fill="#0f2542" stroke="#38bdf8" stroke-width="1.5" />
+                <circle cx="185" cy="135" r="11" fill="#0f2542" stroke="#38bdf8" stroke-width="1.5" />
+                <text x="125" y="168" text-anchor="middle" fill="#94a3b8" font-family="Cairo" font-size="10">الأكثر شيوعًا في الشبكات المحلية LAN</text>
+
+                <!-- Right Side: Mesh Topology -->
+                <text x="375" y="24" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="11" font-weight="700">MESH TOPOLOGY (شبكي)</text>
+                <!-- Full Interconnections -->
+                <line x1="375" y1="48" x2="315" y2="85" stroke="#f59e0b" stroke-width="1.4" />
+                <line x1="375" y1="48" x2="435" y2="85" stroke="#f59e0b" stroke-width="1.4" />
+                <line x1="375" y1="48" x2="335" y2="138" stroke="#f59e0b" stroke-width="1.4" />
+                <line x1="375" y1="48" x2="415" y2="138" stroke="#f59e0b" stroke-width="1.4" />
+                <line x1="315" y1="85" x2="435" y2="85" stroke="#f59e0b" stroke-width="1.4" />
+                <line x1="315" y1="85" x2="335" y2="138" stroke="#f59e0b" stroke-width="1.4" />
+                <line x1="315" y1="85" x2="415" y2="138" stroke="#f59e0b" stroke-width="1.4" />
+                <line x1="435" y1="85" x2="335" y2="138" stroke="#f59e0b" stroke-width="1.4" />
+                <line x1="435" y1="85" x2="415" y2="138" stroke="#f59e0b" stroke-width="1.4" />
+                <line x1="335" y1="138" x2="415" y2="138" stroke="#f59e0b" stroke-width="1.4" />
+
+                <circle cx="375" cy="48" r="10" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5" />
+                <circle cx="315" cy="85" r="10" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5" />
+                <circle cx="435" cy="85" r="10" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5" />
+                <circle cx="335" cy="138" r="10" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5" />
+                <circle cx="415" cy="138" r="10" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5" />
+                <text x="375" y="168" text-anchor="middle" fill="#94a3b8" font-family="Cairo" font-size="10">اعتمادية عالية ومسارات بديلة متعددة</text>
+              </svg>
+              <figcaption class="text-[11px] text-sky-300 font-semibold text-center mt-1">
+                شكل 2.1: مقارنة بين الهيكل النجمي (Star) والهيكل الشبكي المتكامل (Mesh)
+              </figcaption>
+            </figure>
+          </div>
+
+          <div class="running-footer">
+            <span>الوحدة 02 • الهياكل ونطاقات الاتصال</span>
+            <span class="page-badge">04</span>
+          </div>
+        </article>
+
+        <!-- PAGE 5 (Left Page): Physical Cabling & Ports -->
+        <article class="mag-page page-left">
+          <div>
+            <div class="running-header">
+              <span>وسائط النقل والمنافذ</span>
+              <span>CABLING & PHYSICAL PORTS</span>
+            </div>
+
+            <h3 class="text-lg sm:text-xl font-black text-navy-900 mb-2">
+              اختيار الكابل والمنفذ المناسب لكل اتصال
+            </h3>
+            <p class="text-xs sm:text-sm leading-relaxed text-slate-700 mb-3 text-justify">
+              يعتمد نجاح الربط الفيزيائي على مطابقة نوع المنفذ (<span class="font-mono font-bold text-sky-800">Port</span>) مع الكابل الصحيح. فالكابلات النحاسية تنقل نبضات كهربائية لمسافات تصل إلى 100 متر، بينما تنقل الألياف الضوئية نبضات ضوئية بسرعات فائقة ولمسافات تمتد لعدة كيلومترات دون تأثر بالتشويش الكهرومغناطيسي.
+            </p>
+
+            <!-- Custom SVG Diagram: Copper Ethernet vs Fiber Optic -->
+            <figure class="my-2.5 bg-navy-950 rounded-xl p-3 border border-slate-300">
+              <svg viewBox="0 0 500 215" class="w-full h-auto">
+                <rect x="0" y="0" width="500" height="215" rx="8" fill="#061224" />
+
+                <!-- Top Section: Copper Ethernet RJ-45 / Cat6 -->
+                <text x="250" y="22" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="11" font-weight="700">1. COPPER ETHERNET (Cat6 / RJ-45)</text>
+                <!-- Cable Jacket -->
+                <rect x="30" y="42" width="170" height="28" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
+                <text x="115" y="60" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="9">CAT6 UTP JACKET</text>
+                <!-- Twisted Pairs -->
+                <path d="M 200 47 Q 235 37, 270 47 T 340 47" fill="none" stroke="#f97316" stroke-width="2.5" />
+                <path d="M 200 53 Q 235 63, 270 53 T 340 53" fill="none" stroke="#22c55e" stroke-width="2.5" />
+                <path d="M 200 59 Q 235 49, 270 59 T 340 59" fill="none" stroke="#3b82f6" stroke-width="2.5" />
+                <path d="M 200 65 Q 235 75, 270 65 T 340 65" fill="none" stroke="#eab308" stroke-width="2.5" />
+                <!-- RJ-45 Connector -->
+                <rect x="340" y="38" width="58" height="36" rx="4" fill="#38bdf8" fill-opacity="0.25" stroke="#38bdf8" stroke-width="1.8" />
+                <rect x="382" y="42" width="12" height="4" fill="#fbbf24" />
+                <rect x="382" y="49" width="12" height="4" fill="#fbbf24" />
+                <rect x="382" y="56" width="12" height="4" fill="#fbbf24" />
+                <rect x="382" y="63" width="12" height="4" fill="#fbbf24" />
+                <text x="448" y="53" text-anchor="middle" fill="#e0f2fe" font-family="JetBrains Mono" font-size="9" font-weight="700">RJ-45</text>
+                <text x="448" y="66" text-anchor="middle" fill="#94a3b8" font-family="Cairo" font-size="9">إشارة كهربائية</text>
+
+                <line x1="25" y1="102" x2="475" y2="102" stroke="#1e293b" stroke-width="1.5" />
+
+                <!-- Bottom Section: Fiber Optic Cable -->
+                <text x="250" y="124" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="11" font-weight="700">2. FIBER OPTIC CABLE (الألياف الضوئية)</text>
+                <!-- Outer Jacket -->
+                <rect x="30" y="142" width="140" height="34" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1.5" />
+                <text x="100" y="163" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="8.5">OUTER JACKET</text>
+                <!-- Buffer & Cladding -->
+                <rect x="170" y="147" width="85" height="24" fill="#f59e0b" fill-opacity="0.85" />
+                <text x="212" y="162" text-anchor="middle" fill="#0f172a" font-family="JetBrains Mono" font-size="8" font-weight="700">CLADDING</text>
+                <!-- Glass Core -->
+                <rect x="255" y="153" width="95" height="12" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.5" />
+                <!-- Light Beam -->
+                <line x1="350" y1="159" x2="415" y2="159" stroke="#38bdf8" stroke-width="3" stroke-dasharray="5 3" />
+                <polygon points="415,154 426,159 415,164" fill="#38bdf8" />
+                <text x="458" y="156" text-anchor="middle" fill="#fef3c7" font-family="JetBrains Mono" font-size="9" font-weight="700">LIGHT</text>
+                <text x="458" y="169" text-anchor="middle" fill="#94a3b8" font-family="Cairo" font-size="9">نبضات ضوئية</text>
+
+                <text x="250" y="200" text-anchor="middle" fill="#7dd3fc" font-family="Cairo" font-size="10">الألياف الضوئية مثالية للربط الأساسي (Backbone) والسرعات العالية لمسافات طويلة</text>
+              </svg>
+              <figcaption class="text-[11px] text-sky-300 font-semibold text-center mt-1.5">
+                شكل 2.2: البنية الداخلية لكابلات الإيثرنت النحاسية (Cat6) وكابلات الألياف الضوئية (Fiber Optic)
+              </figcaption>
+            </figure>
+
+            <div class="pull-quote text-xs sm:text-sm">
+              <strong>قاعدة ذهبية في التوصيل:</strong> لربط جهازين متشابهين (مثل سويتش بسويتش قديم) نستخدم كابل <span class="font-mono font-bold text-sky-800">Crossover</span>، أما لربط جهازين مختلفين (حاسوب بسويتش) فنستخدم كابل <span class="font-mono font-bold text-sky-800">Straight-Through</span>، وتدعم الأجهزة الحديثة التبديل التلقائي <span class="font-mono font-bold">Auto-MDIX</span>.
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الدرس 02 • وسائط الربط والكابلات</span>
+            <span class="page-badge">05</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- =========================================================
+           SPREAD 3 (Pages 6 - 7): Unit 3 / Lesson 3 (Network Devices)
+      ========================================================== -->
+      <section class="spread" data-spread="3" aria-label="الصفحتان 6 و 7">
+        <!-- PAGE 6 (Right Page): Hardware Interconnection Diagram -->
+        <article class="mag-page page-right">
+          <div>
+            <div class="running-header">
+              <span>الوحدة الثالثة • عتاد الشبكات الذكي</span>
+              <span>NETWORK HARDWARE ARCHITECTURE</span>
+            </div>
+
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded bg-navy-900 text-sky-400 font-mono text-xs font-bold">UNIT 03</span>
+              <span class="text-xs font-extrabold text-amber-700">الدرس الثالث</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black text-navy-900 mb-2 leading-tight">
+              دليلك الهندسي لاختيار أجهزة الربط في الشبكة
+            </h2>
+
+            <p class="editorial-lead text-xs sm:text-sm leading-relaxed text-slate-700 mb-3 text-justify">
+              تعمل أجهزة الشبكة في سلسلة متكاملة تبدأ من نقطة دخول خط الإنترنت الخارجي وتنتهي عند حواسيب المستخدمين وهواتفهم. فهم الفارق الجوهري بين وظيفة كل جهاز يمنع الاختناقات المرورية ويضمن أمان الشبكة وسهولة توسعتها.
+            </p>
+
+            <!-- Custom SVG Hardware Interconnection Diagram -->
+            <figure class="my-2.5 bg-navy-950 rounded-xl p-2.5 border border-slate-300">
+              <svg viewBox="0 0 510 230" class="w-full h-auto">
+                <rect x="0" y="0" width="510" height="230" rx="8" fill="#061224" />
+                <text x="255" y="22" text-anchor="middle" fill="#38bdf8" font-family="Cairo" font-size="11" font-weight="700">تسلسل ترابط أجهزة الشبكة من مزود الخدمة (ISP) حتى المستخدم</text>
+
+                <!-- 1. ISP Cloud -->
+                <g transform="translate(16, 65)">
+                  <rect x="0" y="0" width="76" height="54" rx="22" fill="#0f2542" stroke="#94a3b8" stroke-width="1.5" />
+                  <text x="38" y="24" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="10" font-weight="700">ISP</text>
+                  <text x="38" y="39" text-anchor="middle" fill="#94a3b8" font-family="Cairo" font-size="9">الإنترنت</text>
+                </g>
+
+                <!-- Arrow ISP -> Modem -->
+                <line x1="92" y1="92" x2="116" y2="92" stroke="#f59e0b" stroke-width="2.2" />
+
+                <!-- 2. Modem -->
+                <g transform="translate(116, 60)">
+                  <rect x="0" y="0" width="82" height="64" rx="7" fill="#1e293b" stroke="#f59e0b" stroke-width="1.6" />
+                  <text x="41" y="22" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="10" font-weight="700">MODEM</text>
+                  <text x="41" y="38" text-anchor="middle" fill="#e2e8f0" font-family="Cairo" font-size="9">تحويل الإشارة</text>
+                  <circle cx="22" cy="52" r="3" fill="#10b981" />
+                  <circle cx="34" cy="52" r="3" fill="#10b981" />
+                  <circle cx="46" cy="52" r="3" fill="#38bdf8" />
+                </g>
+
+                <!-- Arrow Modem -> Router -->
+                <line x1="198" y1="92" x2="222" y2="92" stroke="#38bdf8" stroke-width="2.2" />
+
+                <!-- 3. Router -->
+                <g transform="translate(222, 60)">
+                  <rect x="0" y="0" width="86" height="64" rx="7" fill="#0284c7" stroke="#bae6fd" stroke-width="1.6" />
+                  <text x="43" y="22" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="10" font-weight="700">ROUTER</text>
+                  <text x="43" y="38" text-anchor="middle" fill="#e0f2fe" font-family="Cairo" font-size="9">توجيه IP</text>
+                  <text x="43" y="52" text-anchor="middle" fill="#bae6fd" font-family="JetBrains Mono" font-size="8">Layer 3</text>
+                </g>
+
+                <!-- Arrow Router -> Switch -->
+                <line x1="308" y1="92" x2="332" y2="92" stroke="#38bdf8" stroke-width="2.2" />
+
+                <!-- 4. Switch -->
+                <g transform="translate(332, 60)">
+                  <rect x="0" y="0" width="86" height="64" rx="7" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6" />
+                  <text x="43" y="22" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="10" font-weight="700">SWITCH</text>
+                  <text x="43" y="38" text-anchor="middle" fill="#e2e8f0" font-family="Cairo" font-size="9">تبديل MAC</text>
+                  <text x="43" y="52" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono" font-size="8">Layer 2</text>
+                </g>
+
+                <!-- Branching from Switch to Wired PCs & Access Point -->
+                <line x1="375" y1="124" x2="310" y2="162" stroke="#38bdf8" stroke-width="1.8" />
+                <line x1="375" y1="124" x2="445" y2="162" stroke="#10b981" stroke-width="1.8" />
+
+                <!-- Wired LAN Devices -->
+                <g transform="translate(245, 162)">
+                  <rect x="0" y="0" width="125" height="46" rx="6" fill="#0f2542" stroke="#38bdf8" stroke-width="1.2" />
+                  <text x="62" y="19" text-anchor="middle" fill="#f8fafc" font-family="Cairo" font-size="10" font-weight="700">أجهزة سلكية (LAN)</text>
+                  <text x="62" y="35" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="8">PCs • Printers • Servers</text>
+                </g>
+
+                <!-- 5. Access Point -->
+                <g transform="translate(385, 162)">
+                  <rect x="0" y="0" width="110" height="46" rx="6" fill="#064e3b" stroke="#34d399" stroke-width="1.4" />
+                  <text x="55" y="19" text-anchor="middle" fill="#ecfdf5" font-family="JetBrains Mono" font-size="9" font-weight="700">ACCESS POINT</text>
+                  <text x="55" y="35" text-anchor="middle" fill="#a7f3d0" font-family="Cairo" font-size="9">بث Wi-Fi لاسلكي</text>
+                </g>
+              </svg>
+              <figcaption class="text-[11px] text-sky-300 font-semibold text-center mt-1.5">
+                شكل 3.1: تكامل Modem و Router و Switch و Access Point في بنية الشبكة الحديثة
+              </figcaption>
+            </figure>
+
+            <div class="bg-amber-50 border-r-4 border-amber-500 p-2.5 rounded-l-lg text-xs text-slate-800">
+              <strong>لماذا انقرض جهاز <span class="font-mono text-amber-800">Hub</span>؟</strong> لأن الموزع البسيط يرسل البيانات الواردة إلى <em>جميع</em> المنافذ دون تمييز، مما يسبب تصادمات (<span class="font-mono">Collisions</span>) وازدحامًا، بينما يقرأ <span class="font-mono font-bold text-sky-800">Switch</span> عنوان <span class="font-mono">MAC</span> ويرسل الإطار للمستلم المعني فقط.
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الوحدة 03 • عتاد الشبكات الذكي</span>
+            <span class="page-badge">06</span>
+          </div>
+        </article>
+
+        <!-- PAGE 7 (Left Page): Editorial Comparison Matrix -->
+        <article class="mag-page page-left">
+          <div>
+            <div class="running-header">
+              <span>مصفوفة المقارنة الهندسية</span>
+              <span>DEVICES COMPARISON MATRIX</span>
+            </div>
+
+            <h3 class="text-lg sm:text-xl font-black text-navy-900 mb-2">
+              مقارنة شاملة بين أجهزة الشبكة الخمسة
+            </h3>
+            <p class="text-xs text-slate-600 mb-3">
+              يوضح الجدول التحريري التالي طبقة العمل، آلية العنونة، والاستخدام الأمثل لكل جهاز عند تصميم الشبكات:
+            </p>
+
+            <div class="overflow-hidden rounded-xl border border-slate-300 shadow-xs mb-3">
+              <table class="w-full text-right border-collapse text-xs">
+                <thead>
+                  <tr class="bg-navy-900 text-white">
+                    <th class="p-2.5 font-extrabold">الجهاز</th>
+                    <th class="p-2.5 font-extrabold">طبقة / آلية العمل</th>
+                    <th class="p-2.5 font-extrabold">الوظيفة وسيناريو الاستخدام</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 bg-white">
+                  <tr>
+                    <td class="p-2.5 font-extrabold text-navy-900">
+                      المودم<br /><span class="font-mono text-[10px] text-amber-700">Modem</span>
+                    </td>
+                    <td class="p-2.5 font-mono text-[11px] text-slate-700">
+                      Layer 1<br />تعديل الإشارة
+                    </td>
+                    <td class="p-2.5 text-slate-700 leading-snug">
+                      يحوّل الإشارة التماثلية أو الضوئية القادمة من مزود الخدمة (<span class="font-mono">ISP</span>) إلى إشارة رقمية تفهمها الشبكة المحلية.
+                    </td>
+                  </tr>
+                  <tr class="bg-slate-50">
+                    <td class="p-2.5 font-extrabold text-navy-900">
+                      الموجّه<br /><span class="font-mono text-[10px] text-sky-700">Router</span>
+                    </td>
+                    <td class="p-2.5 font-mono text-[11px] text-sky-800 font-bold">
+                      Layer 3<br />عناوين IP
+                    </td>
+                    <td class="p-2.5 text-slate-700 leading-snug">
+                      يربط شبكات مختلفة ببعضها (مثل ربط <span class="font-mono">LAN</span> بالإنترنت أو ربط الفروع) ويختار أفضل مسار لحزم البيانات.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-extrabold text-navy-900">
+                      المبدّل الذكي<br /><span class="font-mono text-[10px] text-sky-700">Switch</span>
+                    </td>
+                    <td class="p-2.5 font-mono text-[11px] text-sky-800 font-bold">
+                      Layer 2<br />عناوين MAC
+                    </td>
+                    <td class="p-2.5 text-slate-700 leading-snug">
+                      يربط الحواسيب والخوادم والطابعات داخل نفس الشبكة المحلية، ويبني جدول <span class="font-mono">MAC Address Table</span> لتوجيه دقيق.
+                    </td>
+                  </tr>
+                  <tr class="bg-slate-50">
+                    <td class="p-2.5 font-extrabold text-navy-900">
+                      الموزع البسيط<br /><span class="font-mono text-[10px] text-rose-700">Hub</span>
+                    </td>
+                    <td class="p-2.5 font-mono text-[11px] text-rose-700">
+                      Layer 1<br />بث عام (Broadcast)
+                    </td>
+                    <td class="p-2.5 text-slate-700 leading-snug">
+                      يكرر الإشارة الكهربائية لجميع المنافذ المتصلة دون ذكاء، مما يقلل الأمان ويزيد التصادمات.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-extrabold text-navy-900">
+                      نقطة الوصول<br /><span class="font-mono text-[10px] text-emerald-700">Access Point</span>
+                    </td>
+                    <td class="p-2.5 font-mono text-[11px] text-emerald-800 font-bold">
+                      Layer 2<br />موجات Wi-Fi
+                    </td>
+                    <td class="p-2.5 text-slate-700 leading-snug">
+                      توسع تغطية الشبكة السلكية لاسلكيًا لربط الهواتف والحواسيب المحمولة في القاعات والمكاتب.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-navy-900 text-white flex items-center justify-between gap-3">
+              <div>
+                <div class="text-[11px] font-bold text-sky-400">معلومة تقنية سريعة</div>
+                <div class="text-xs text-slate-200">
+                  الراوتر المنزلي الحديث يدمج 4 أجهزة في صندوق واحد: <span class="font-mono text-amber-300">Modem + Router + Switch + Access Point</span>.
+                </div>
+              </div>
+              <span class="font-mono text-lg font-black text-sky-400 shrink-0">4-IN-1</span>
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الدرس 03 • مصفوفة أجهزة الشبكة</span>
+            <span class="page-badge">07</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- =========================================================
+           SPREAD 4 (Pages 8 - 9): Unit 4 / Lesson 4 (VLANs)
+      ========================================================== -->
+      <section class="spread" data-spread="4" aria-label="الصفحتان 8 و 9">
+        <!-- PAGE 8 (Right Page): VLAN Concept & Hospital/Enterprise Scenario -->
+        <article class="mag-page page-right">
+          <div>
+            <div class="running-header">
+              <span>الوحدة الرابعة • الشبكات الافتراضية</span>
+              <span>VIRTUAL LAN SEGMENTATION</span>
+            </div>
+
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded bg-navy-900 text-sky-400 font-mono text-xs font-bold">UNIT 04</span>
+              <span class="text-xs font-extrabold text-amber-700">الدرس الرابع</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black text-navy-900 mb-2 leading-tight">
+              هندسة الشبكات الافتراضية VLANs وعزل الأقسام
+            </h2>
+
+            <p class="editorial-lead text-xs sm:text-sm leading-relaxed text-slate-700 mb-3 text-justify">
+              تخيّل مستشفى أو شركة كبرى تضم قسم الإدارة، قسم المبيعات، والمختبرات الطبية؛ إذا وُضعت جميع الأجهزة في شبكة محلية واحدة، فسيتمكن أي جهاز من رؤية رسائل البث العامة للأقسام الأخرى، مما يسبب بطئًا في الشبكة وثغرات أمنية خطيرة.
+            </p>
+
+            <blockquote class="pull-quote mb-3 text-xs sm:text-sm">
+              «تقنية <span class="font-mono font-bold text-sky-800">VLAN</span> تمنحك القدرة على تقسيم السويتش الفيزيائي الواحد منطقيًا إلى عدة سويتشات مستقلة تمامًا دون شراء أجهزة إضافية.»
+            </blockquote>
+
+            <div class="space-y-2.5">
+              <div class="p-3 rounded-xl bg-amber-50/90 border border-amber-200">
+                <div class="flex items-center justify-between mb-1">
+                  <h4 class="text-xs sm:text-sm font-black text-amber-900">1. منفذ الوصول (Access Port)</h4>
+                  <span class="font-mono text-[10px] font-bold bg-amber-200 text-amber-950 px-2 py-0.5 rounded">SINGLE VLAN</span>
+                </div>
+                <p class="text-xs text-slate-700 leading-relaxed">
+                  يُخصص لربط جهاز طرفي واحد (مثل حاسوب موظف أو هاتف مكتبي) وينتمي إلى شبكة افتراضية واحدة فقط (<span class="font-mono font-bold">VLAN 10</span> مثلًا)، ولا يمرر بيانات أي شبكة أخرى.
+                </p>
+              </div>
+
+              <div class="p-3 rounded-xl bg-sky-50/90 border border-sky-200">
+                <div class="flex items-center justify-between mb-1">
+                  <h4 class="text-xs sm:text-sm font-black text-sky-900">2. منفذ العبور (Trunk Port — IEEE 802.1Q)</h4>
+                  <span class="font-mono text-[10px] font-bold bg-sky-200 text-sky-950 px-2 py-0.5 rounded">MULTI-VLAN TAG</span>
+                </div>
+                <p class="text-xs text-slate-700 leading-relaxed">
+                  يُستخدم لربط سويتش بسويتش آخر أو بالراوتر، ويسمح بمرور بيانات <strong>عدة شبكات VLAN في كابل واحد</strong> عبر إضافة بطاقة تعريف رقمية (<span class="font-mono font-bold">Tag ID</span>) لكل إطار بيانات.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الوحدة 04 • تقسيم الشبكات الافتراضية</span>
+            <span class="page-badge">08</span>
+          </div>
+        </article>
+
+        <!-- PAGE 9 (Left Page): Custom SVG VLAN Isolation Diagram -->
+        <article class="mag-page page-left">
+          <div>
+            <div class="running-header">
+              <span>مخطط العزل المنطقي</span>
+              <span>IEEE 802.1Q TRUNKING DIAGRAM</span>
+            </div>
+
+            <h3 class="text-lg sm:text-xl font-black text-navy-900 mb-2">
+              كيف يعمل العزل بين VLAN 10 و VLAN 20؟
+            </h3>
+
+            <!-- Custom SVG Technical Diagram: VLAN 10 vs VLAN 20 Isolation -->
+            <figure class="my-2 bg-navy-950 rounded-xl p-2.5 border border-slate-300">
+              <svg viewBox="0 0 510 265" class="w-full h-auto">
+                <rect x="0" y="0" width="510" height="265" rx="8" fill="#061224" />
+
+                <!-- Router on a Stick (Top) -->
+                <g transform="translate(205, 14)">
+                  <rect x="0" y="0" width="100" height="36" rx="6" fill="#0284c7" stroke="#bae6fd" stroke-width="1.5" />
+                  <text x="50" y="16" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="9.5" font-weight="700">ROUTER</text>
+                  <text x="50" y="29" text-anchor="middle" fill="#e0f2fe" font-family="JetBrains Mono" font-size="8">Inter-VLAN Routing</text>
+                </g>
+
+                <!-- Trunk Link (802.1Q) -->
+                <line x1="255" y1="50" x2="255" y2="108" stroke="#38bdf8" stroke-width="3.5" />
+                <line x1="255" y1="50" x2="255" y2="108" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="6 6" />
+                <rect x="270" y="64" width="128" height="30" rx="5" fill="#0f2542" stroke="#38bdf8" stroke-width="1" />
+                <text x="334" y="77" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="8.5" font-weight="700">TRUNK PORT (802.1Q)</text>
+                <text x="334" y="89" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono" font-size="8">Carries Tag 10 + Tag 20</text>
+
+                <!-- Core Switch (Center) -->
+                <g transform="translate(155, 108)">
+                  <rect x="0" y="0" width="200" height="38" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5" />
+                  <text x="100" y="16" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="10" font-weight="700">CORE ENTERPRISE SWITCH</text>
+                  <!-- Left Ports (VLAN 10 Amber) -->
+                  <rect x="22" y="23" width="12" height="8" rx="1.5" fill="#f59e0b" />
+                  <rect x="40" y="23" width="12" height="8" rx="1.5" fill="#f59e0b" />
+                  <!-- Right Ports (VLAN 20 Cyan) -->
+                  <rect x="148" y="23" width="12" height="8" rx="1.5" fill="#06b6d4" />
+                  <rect x="166" y="23" width="12" height="8" rx="1.5" fill="#06b6d4" />
+                </g>
+
+                <!-- Left Zone: VLAN 10 Administration -->
+                <rect x="14" y="164" width="225" height="88" rx="8" fill="#451a03" fill-opacity="0.45" stroke="#f59e0b" stroke-width="1.5" />
+                <text x="126" y="182" text-anchor="middle" fill="#fbbf24" font-family="Cairo" font-size="10.5" font-weight="700">VLAN 10 — قسم الإدارة (معزول)</text>
+                <rect x="26" y="192" width="92" height="46" rx="5" fill="#0f2542" stroke="#f59e0b" stroke-width="1" />
+                <text x="72" y="211" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="9" font-weight="700">PC-1 (Admin)</text>
+                <text x="72" y="226" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono" font-size="8">192.168.10.11</text>
+
+                <rect x="132" y="192" width="92" height="46" rx="5" fill="#0f2542" stroke="#f59e0b" stroke-width="1" />
+                <text x="178" y="211" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="9" font-weight="700">PC-2 (Admin)</text>
+                <text x="178" y="226" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono" font-size="8">192.168.10.12</text>
+
+                <!-- Access Lines VLAN 10 -->
+                <line x1="183" y1="146" x2="72" y2="192" stroke="#f59e0b" stroke-width="1.8" />
+                <line x1="201" y1="146" x2="178" y2="192" stroke="#f59e0b" stroke-width="1.8" />
+
+                <!-- Right Zone: VLAN 20 Sales -->
+                <rect x="271" y="164" width="225" height="88" rx="8" fill="#083344" fill-opacity="0.55" stroke="#06b6d4" stroke-width="1.5" />
+                <text x="383" y="182" text-anchor="middle" fill="#22d3ee" font-family="Cairo" font-size="10.5" font-weight="700">VLAN 20 — قسم المبيعات (معزول)</text>
+                <rect x="283" y="192" width="92" height="46" rx="5" fill="#0f2542" stroke="#06b6d4" stroke-width="1" />
+                <text x="329" y="211" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="9" font-weight="700">PC-3 (Sales)</text>
+                <text x="329" y="226" text-anchor="middle" fill="#a5f3fc" font-family="JetBrains Mono" font-size="8">192.168.20.11</text>
+
+                <rect x="389" y="192" width="92" height="46" rx="5" fill="#0f2542" stroke="#06b6d4" stroke-width="1" />
+                <text x="435" y="211" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="9" font-weight="700">PC-4 (Sales)</text>
+                <text x="435" y="226" text-anchor="middle" fill="#a5f3fc" font-family="JetBrains Mono" font-size="8">192.168.20.12</text>
+
+                <!-- Access Lines VLAN 20 -->
+                <line x1="309" y1="146" x2="329" y2="192" stroke="#06b6d4" stroke-width="1.8" />
+                <line x1="327" y1="146" x2="435" y2="192" stroke="#06b6d4" stroke-width="1.8" />
+              </svg>
+              <figcaption class="text-[11px] text-sky-300 font-semibold text-center mt-1.5">
+                شكل 4.1: عزل حركة البيانات بين VLAN 10 و VLAN 20 عبر منافذ Access وربط الراوتر عبر Trunk
+              </figcaption>
+            </figure>
+
+            <div class="bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-700 leading-relaxed">
+              <strong>نتيجة الهندسة الافتراضية:</strong> يستطيع <span class="font-mono font-bold">PC-1</span> التواصل بحرية مع <span class="font-mono font-bold">PC-2</span> داخل قسم الإدارة، بينما يُحجب أي وصول مباشر إلى أجهزة قسم المبيعات <span class="font-mono font-bold">VLAN 20</span> إلا عبر سياسات التوجيه الأمنية في الراوتر.
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الدرس 04 • تطبيق VLANs عمليًا</span>
+            <span class="page-badge">09</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- =========================================================
+           SPREAD 5 (Pages 10 - 11): Unit 5 / Lesson 5 (OSI 7-Layer Model)
+      ========================================================== -->
+      <section class="spread" data-spread="5" aria-label="الصفحتان 10 و 11">
+        <!-- PAGE 10 (Right Page): Encapsulation & Decapsulation Narrative -->
+        <article class="mag-page page-right">
+          <div>
+            <div class="running-header">
+              <span>الوحدة الخامسة • أسرار البروتوكولات</span>
+              <span>OSI 7-LAYER REFERENCE MODEL</span>
+            </div>
+
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded bg-navy-900 text-sky-400 font-mono text-xs font-bold">UNIT 05</span>
+              <span class="text-xs font-extrabold text-amber-700">الدرس الخامس</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black text-navy-900 mb-2 leading-tight">
+              رحلة البيانات عبر طبقات نموذج OSI السبع
+            </h2>
+
+            <p class="editorial-lead text-xs sm:text-sm leading-relaxed text-slate-700 mb-3 text-justify">
+              عندما تكتب رسالة «مرحبًا» وتضغط إرسال، لا تنتقل الكلمة كما هي في الكابل؛ بل تمر بعملية تغليف متسلسلة (<strong class="font-mono text-sky-800">Encapsulation</strong>) من الطبقة السابعة نزولًا إلى الطبقة الأولى، حيث تضيف كل طبقة ترويسة (<span class="font-mono">Header</span>) تحتوي على معلومات التوجيه والعنونة.
+            </p>
+
+            <ol class="space-y-2 text-xs text-slate-800">
+              <li class="p-2 rounded-lg bg-teal-50/80 border-r-4 border-teal-600">
+                <strong>الطبقات العليا (<span class="font-mono text-teal-800">7. Application / 6. Presentation / 5. Session</span>):</strong>
+                تُجهَّز البيانات (<span class="font-mono font-bold">Data</span>) من التطبيق، وتُرمَّز وتُشفَّر وتُضغط، وتُنشأ جلسة اتصال مستقرة مع الطرف الآخر.
+              </li>
+
+              <li class="p-2 rounded-lg bg-sky-50/80 border-r-4 border-sky-600">
+                <strong>طبقة النقل (<span class="font-mono text-sky-800">4. Transport Layer</span>):</strong>
+                تُقسَّم البيانات إلى مقاطع (<span class="font-mono font-bold text-sky-900">Segment</span>)، ويُضاف رقم المنفذ (<span class="font-mono">Port</span>) وبروتوكول <span class="font-mono">TCP</span> أو <span class="font-mono">UDP</span>.
+              </li>
+
+              <li class="p-2 rounded-lg bg-indigo-50/80 border-r-4 border-indigo-600">
+                <strong>طبقة الشبكة (<span class="font-mono text-indigo-800">3. Network Layer</span>):</strong>
+                يُضاف عنوان <span class="font-mono font-bold">IP</span> للمصدر والمستلم، فتتحول الوحدة إلى حزمة (<span class="font-mono font-bold text-indigo-900">Packet</span>) لتحديد المسار عبر الراوترات.
+              </li>
+
+              <li class="p-2 rounded-lg bg-amber-50/80 border-r-4 border-amber-600">
+                <strong>طبقة ربط البيانات (<span class="font-mono text-amber-800">2. Data Link Layer</span>):</strong>
+                يُضاف عنوان <span class="font-mono font-bold">MAC</span> المرسل والمستقبل مع كود فحص الأخطاء (<span class="font-mono">FCS</span>)، فتتحول إلى إطار (<span class="font-mono font-bold text-amber-900">Frame</span>).
+              </li>
+
+              <li class="p-2 rounded-lg bg-rose-50/80 border-r-4 border-rose-600">
+                <strong>الطبقة الفيزيائية (<span class="font-mono text-rose-800">1. Physical Layer</span>):</strong>
+                يتحول الإطار إلى إشارات رقمية ثنائية (<span class="font-mono font-bold text-rose-900">Bits: 0 و 1</span>) تنتقل كنبضات كهربائية أو ضوئية أو موجات لاسلكية.
+              </li>
+            </ol>
+          </div>
+
+          <div class="running-footer">
+            <span>الوحدة 05 • تغليف البيانات Encapsulation</span>
+            <span class="page-badge">10</span>
+          </div>
+        </article>
+
+        <!-- PAGE 11 (Left Page): 7-Layer Visual SVG Diagram -->
+        <article class="mag-page page-left">
+          <div>
+            <div class="running-header">
+              <span>مخطط الطبقات السبع</span>
+              <span>ENCAPSULATION & DE-ENCAPSULATION</span>
+            </div>
+
+            <h3 class="text-lg sm:text-xl font-black text-navy-900 mb-2">
+              التسلسل البصري لتحول وحدات البيانات (PDU)
+            </h3>
+
+            <!-- Custom SVG 7-Layer OSI Stack Diagram -->
+            <figure class="my-1.5 bg-navy-950 rounded-xl p-2.5 border border-slate-300">
+              <svg viewBox="0 0 510 295" class="w-full h-auto">
+                <rect x="0" y="0" width="510" height="295" rx="8" fill="#061224" />
+
+                <!-- Side Arrows: Encapsulation (Left) & De-encapsulation (Right) -->
+                <line x1="26" y1="26" x2="26" y2="255" stroke="#38bdf8" stroke-width="2.5" />
+                <polygon points="21,252 26,263 31,252" fill="#38bdf8" />
+                <text x="15" y="140" text-anchor="middle" fill="#38bdf8" font-family="Cairo" font-size="9" font-weight="700" transform="rotate(-90 15 140)">التغليف (الإرسال)</text>
+
+                <line x1="484" y1="260" x2="484" y2="30" stroke="#fbbf24" stroke-width="2.5" />
+                <polygon points="479,33 484,22 489,33" fill="#fbbf24" />
+                <text x="496" y="140" text-anchor="middle" fill="#fbbf24" font-family="Cairo" font-size="9" font-weight="700" transform="rotate(90 496 140)">فك التغليف (الاستلام)</text>
+
+                <!-- Layer 7 -->
+                <rect x="44" y="14" width="422" height="30" rx="5" fill="#0f766e" />
+                <text x="62" y="33" fill="#fff" font-family="JetBrains Mono" font-size="10" font-weight="700">L7 • APPLICATION</text>
+                <text x="275" y="33" text-anchor="middle" fill="#ccfbf1" font-family="Cairo" font-size="10">واجهة التطبيقات والبرامج</text>
+                <rect x="385" y="19" width="72" height="20" rx="4" fill="#042f2e" />
+                <text x="421" y="32" text-anchor="middle" fill="#5eead4" font-family="JetBrains Mono" font-size="9" font-weight="700">Data</text>
+
+                <!-- Layer 6 -->
+                <rect x="44" y="50" width="422" height="30" rx="5" fill="#0d9488" />
+                <text x="62" y="69" fill="#fff" font-family="JetBrains Mono" font-size="10" font-weight="700">L6 • PRESENTATION</text>
+                <text x="275" y="69" text-anchor="middle" fill="#ccfbf1" font-family="Cairo" font-size="10">التشفير والترميز والضغط</text>
+                <rect x="385" y="55" width="72" height="20" rx="4" fill="#042f2e" />
+                <text x="421" y="68" text-anchor="middle" fill="#5eead4" font-family="JetBrains Mono" font-size="9" font-weight="700">Data</text>
+
+                <!-- Layer 5 -->
+                <rect x="44" y="86" width="422" height="30" rx="5" fill="#0284c7" />
+                <text x="62" y="105" fill="#fff" font-family="JetBrains Mono" font-size="10" font-weight="700">L5 • SESSION</text>
+                <text x="275" y="105" text-anchor="middle" fill="#e0f2fe" font-family="Cairo" font-size="10">فتح وإدارة الجلسات</text>
+                <rect x="385" y="91" width="72" height="20" rx="4" fill="#082f49" />
+                <text x="421" y="104" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono" font-size="9" font-weight="700">Data</text>
+
+                <!-- Layer 4 -->
+                <rect x="44" y="122" width="422" height="30" rx="5" fill="#2563eb" />
+                <text x="62" y="141" fill="#fff" font-family="JetBrains Mono" font-size="10" font-weight="700">L4 • TRANSPORT</text>
+                <text x="275" y="141" text-anchor="middle" fill="#dbeafe" font-family="Cairo" font-size="10">المنافذ (Ports) و TCP/UDP</text>
+                <rect x="385" y="127" width="72" height="20" rx="4" fill="#172554" />
+                <text x="421" y="140" text-anchor="middle" fill="#93c5fd" font-family="JetBrains Mono" font-size="9" font-weight="700">Segment</text>
+
+                <!-- Layer 3 -->
+                <rect x="44" y="158" width="422" height="30" rx="5" fill="#4f46e5" />
+                <text x="62" y="177" fill="#fff" font-family="JetBrains Mono" font-size="10" font-weight="700">L3 • NETWORK</text>
+                <text x="275" y="177" text-anchor="middle" fill="#e0e7ff" font-family="Cairo" font-size="10">عناوين IP والتوجيه</text>
+                <rect x="385" y="163" width="72" height="20" rx="4" fill="#1e1b4b" />
+                <text x="421" y="176" text-anchor="middle" fill="#c7d2fe" font-family="JetBrains Mono" font-size="9" font-weight="700">Packet</text>
+
+                <!-- Layer 2 -->
+                <rect x="44" y="194" width="422" height="30" rx="5" fill="#d97706" />
+                <text x="62" y="213" fill="#fff" font-family="JetBrains Mono" font-size="10" font-weight="700">L2 • DATA LINK</text>
+                <text x="275" y="213" text-anchor="middle" fill="#fef3c7" font-family="Cairo" font-size="10">عناوين MAC وفحص الأخطاء</text>
+                <rect x="385" y="199" width="72" height="20" rx="4" fill="#451a03" />
+                <text x="421" y="212" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono" font-size="9" font-weight="700">Frame</text>
+
+                <!-- Layer 1 -->
+                <rect x="44" y="230" width="422" height="30" rx="5" fill="#be123c" />
+                <text x="62" y="249" fill="#fff" font-family="JetBrains Mono" font-size="10" font-weight="700">L1 • PHYSICAL</text>
+                <text x="275" y="249" text-anchor="middle" fill="#ffe4e6" font-family="Cairo" font-size="10">الكابلات والموجات والإشارات</text>
+                <rect x="385" y="235" width="72" height="20" rx="4" fill="#4c0519" />
+                <text x="421" y="248" text-anchor="middle" fill="#fda4af" font-family="JetBrains Mono" font-size="9" font-weight="700">Bits 0101</text>
+
+                <!-- Bottom Flow Summary -->
+                <text x="255" y="281" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono" font-size="9.5" font-weight="700">Data  →  Segment  →  Packet  →  Frame  →  Bits (0101)</text>
+              </svg>
+              <figcaption class="text-[11px] text-sky-300 font-semibold text-center mt-1">
+                شكل 5.1: نموذج الطبقات السبع (OSI Model) ووحدات البيانات المقابلة لكل طبقة
+              </figcaption>
+            </figure>
+
+            <div class="bg-sky-50 border border-sky-200 rounded-xl p-2 text-xs text-slate-800">
+              <strong>عند جهاز الاستقبال (<span class="font-mono text-amber-800">De-encapsulation</span>):</strong> تُقرأ الترويسات من الأسفل إلى الأعلى، وتُزال طبقة تلو الأخرى حتى تظهر الرسالة الأصلية على الشاشة.
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الدرس 05 • نموذج الطبقات السبع OSI</span>
+            <span class="page-badge">11</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- =========================================================
+           SPREAD 6: BACK COVER / INTERACTIVE LAB & QUIZ (Page 12)
+      ========================================================== -->
+      <section class="spread single-cover-mode" data-spread="6" aria-label="الغلاف الخلفي والتحدي التطبيقي">
+        <div class="front-cover-sheet rounded-xl border border-sky-400/30">
+          <div class="absolute inset-3 border border-sky-300/20 rounded-lg pointer-events-none"></div>
+
+          <!-- Header -->
+          <div class="relative z-10">
+            <div class="flex items-center justify-between text-xs font-bold text-amber-400 border-b border-sky-400/25 pb-2 mb-2">
+              <span>الغلاف الخلفي • المختبر التطبيقي</span>
+              <span class="font-mono">PAGE 12 • FINAL CHALLENGE</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white">ركن التحدي التطبيقي</h2>
+            <p class="text-xs sm:text-sm text-sky-200 mt-1">
+              طبّق مشروع العدد الأول على <span class="font-mono font-bold text-amber-300">Cisco Packet Tracer</span> وتحقّق من إنجازك:
+            </p>
+          </div>
+
+          <!-- Interactive Lab Checklist -->
+          <div class="relative z-10 my-2.5 bg-navy-900/85 border border-sky-400/30 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-sky-300">قائمة مهام المختبر العملي (انقر للتأشير):</span>
+              <span id="lab-progress" class="font-mono text-xs font-bold text-emerald-400">0 / 4 مكتمل</span>
+            </div>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-navy-950/70 hover:bg-navy-950 cursor-pointer border border-slate-700/70">
+              <input type="checkbox" class="lab-check mt-0.5 accent-sky-400 w-4 h-4 cursor-pointer" />
+              <span class="text-xs text-slate-200">إضافة <strong>Router</strong> واحد و<strong>Switch 2960</strong> واحد و<strong>4 أجهزة كمبيوتر</strong> في مساحة العمل.</span>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-navy-950/70 hover:bg-navy-950 cursor-pointer border border-slate-700/70">
+              <input type="checkbox" class="lab-check mt-0.5 accent-sky-400 w-4 h-4 cursor-pointer" />
+              <span class="text-xs text-slate-200">إنشاء شبكتين افتراضيتين: <span class="font-mono text-amber-300">VLAN 10 (Admin)</span> و<span class="font-mono text-cyan-300">VLAN 20 (Sales)</span>.</span>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-navy-950/70 hover:bg-navy-950 cursor-pointer border border-slate-700/70">
+              <input type="checkbox" class="lab-check mt-0.5 accent-sky-400 w-4 h-4 cursor-pointer" />
+              <span class="text-xs text-slate-200">تعيين منافذ الأجهزة كـ <span class="font-mono text-sky-300">Access Ports</span> ومنفذ الراوتر كـ <span class="font-mono text-amber-300">Trunk Port</span>.</span>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-navy-950/70 hover:bg-navy-950 cursor-pointer border border-slate-700/70">
+              <input type="checkbox" class="lab-check mt-0.5 accent-sky-400 w-4 h-4 cursor-pointer" />
+              <span class="text-xs text-slate-200">اختبار أمر <span class="font-mono text-emerald-400">Ping</span> للتأكد من نجاح الاتصال داخل كل قسم وعزله عن الآخر.</span>
+            </label>
+          </div>
+
+          <!-- Quick Interactive Knowledge Quiz -->
+          <div class="relative z-10 bg-navy-900/90 border border-amber-400/35 rounded-xl p-3">
+            <div class="text-xs font-extrabold text-amber-300 mb-1.5">اختبار سريع: في أي طبقة من طبقات OSI تتحول البيانات إلى Frame وتُضاف عناوين MAC؟</div>
+            <div class="grid grid-cols-2 gap-2" id="quiz-options">
+              <button type="button" data-correct="false" class="quiz-btn text-right px-3 py-2 rounded-lg bg-navy-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition cursor-pointer">
+                أ) طبقة الشبكة (Network L3)
+              </button>
+              <button type="button" data-correct="true" class="quiz-btn text-right px-3 py-2 rounded-lg bg-navy-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition cursor-pointer">
+                ب) طبقة ربط البيانات (Data Link L2)
+              </button>
+              <button type="button" data-correct="false" class="quiz-btn text-right px-3 py-2 rounded-lg bg-navy-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition cursor-pointer">
+                ج) طبقة النقل (Transport L4)
+              </button>
+              <button type="button" data-correct="false" class="quiz-btn text-right px-3 py-2 rounded-lg bg-navy-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition cursor-pointer">
+                د) الطبقة الفيزيائية (Physical L1)
+              </button>
+            </div>
+            <div id="quiz-feedback" class="mt-2 text-xs font-bold hidden"></div>
+          </div>
+
+          <!-- Magazine Colophon & Return to Cover -->
+          <div class="relative z-10 pt-2.5 mt-2 border-t border-sky-400/20 flex items-center justify-between text-[11px] text-slate-300">
+            <div>
+              <div class="font-extrabold text-white">مجلة الشبكات • NETWORKING MAGAZINE</div>
+              <div class="text-slate-400">العدد الأول — الإصدار الخاص | إعداد وتحرير هندسي تفاعلي</div>
+            </div>
+            <button id="btn-back-cover" type="button" class="px-3.5 py-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 font-bold text-xs transition cursor-pointer">
+              العودة للغلاف ↻
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Bottom Page Flipper Controls -->
+  <footer class="bottom-controls relative z-30 bg-navy-950/90 backdrop-blur-md border-t border-sky-500/20 px-4 py-2.5 flex items-center justify-center gap-4">
+    <button id="btn-prev" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none border border-slate-600/60 text-white text-sm font-bold transition cursor-pointer">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+      </svg>
+      <span>الصفحة السابقة</span>
+    </button>
+
+    <div class="px-4 py-1.5 rounded-xl bg-navy-900 border border-sky-500/30 text-center min-w-[155px]">
+      <span id="page-indicator" class="text-xs sm:text-sm font-extrabold text-sky-300">الغلاف الرئيسي (1 / 12)</span>
+    </div>
+
+    <button id="btn-next" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-40 disabled:pointer-events-none text-white text-sm font-bold shadow-[0_0_15px_rgba(2,132,199,0.4)] transition cursor-pointer">
+      <span>الصفحة التالية</span>
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+      </svg>
+    </button>
+  </footer>
+
+  <script>
+    (function () {
+      const spreads = Array.from(document.querySelectorAll('.spread'));
+      const totalSpreads = spreads.length;
+      let currentSpread = 0;
+      let zoomLevel = 1;
+
+      const spreadLabels = [
+        'الغلاف الرئيسي (ص 1)',
+        'الافتتاحية والوحدة 1 (ص 2-3)',
+        'الوحدة 2: الهياكل والكابلات (ص 4-5)',
+        'الوحدة 3: عتاد الشبكات (ص 6-7)',
+        'الوحدة 4: الشبكات الافتراضية (ص 8-9)',
+        'الوحدة 5: طبقات OSI (ص 10-11)',
+        'الغلاف الخلفي والتحدي (ص 12)'
+      ];
+
+      const bookEl = document.getElementById('magazine-book');
+      const pageIndicator = document.getElementById('page-indicator');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const dotsContainer = document.getElementById('spread-dots');
+
+      // Build Quick Navigation Dots in Top Bar
+      spreads.forEach((_, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.title = spreadLabels[idx];
+        dot.className = 'h-2.5 rounded-full transition-all duration-300 cursor-pointer ' +
+          (idx === 0 ? 'w-7 bg-sky-400' : 'w-2.5 bg-slate-600 hover:bg-slate-400');
+        dot.addEventListener('click', () => goToSpread(idx));
+        dotsContainer.appendChild(dot);
+      });
+
+      function updateDots() {
+        const dots = dotsContainer.querySelectorAll('button');
+        dots.forEach((dot, idx) => {
+          if (idx === currentSpread) {
+            dot.className = 'h-2.5 w-7 rounded-full bg-sky-400 transition-all duration-300 cursor-pointer';
+          } else {
+            dot.className = 'h-2.5 w-2.5 rounded-full bg-slate-600 hover:bg-slate-400 transition-all duration-300 cursor-pointer';
+          }
+        });
+      }
+
+      function goToSpread(targetIndex) {
+        if (targetIndex < 0 || targetIndex >= totalSpreads || targetIndex === currentSpread) return;
+
+        const direction = targetIndex > currentSpread ? 'next' : 'prev';
+        const oldSpread = spreads[currentSpread];
+        const newSpread = spreads[targetIndex];
+
+        // Apply 3D page flip transition classes
+        oldSpread.classList.remove('active');
+        oldSpread.classList.add(direction === 'next' ? 'flip-out-next' : 'flip-out-prev');
+
+        setTimeout(() => {
+          oldSpread.classList.remove('flip-out-next', 'flip-out-prev');
+        }, 550);
+
+        newSpread.classList.add('active');
+        currentSpread = targetIndex;
+
+        // Scroll internal pages back to top on mobile/desktop
+        newSpread.querySelectorAll('.mag-page').forEach(p => { p.scrollTop = 0; });
+
+        updateUI();
+        closeToc();
+      }
+
+      function updateUI() {
+        pageIndicator.textContent = spreadLabels[currentSpread];
+        btnPrev.disabled = currentSpread === 0;
+        btnNext.disabled = currentSpread === totalSpreads - 1;
+        updateDots();
+      }
+
+      // Navigation Buttons
+      btnPrev.addEventListener('click', () => goToSpread(currentSpread - 1));
+      btnNext.addEventListener('click', () => goToSpread(currentSpread + 1));
+
+      const btnOpenIssue = document.getElementById('btn-open-issue');
+      if (btnOpenIssue) {
+        btnOpenIssue.addEventListener('click', () => goToSpread(1));
+      }
+
+      const btnBackCover = document.getElementById('btn-back-cover');
+      if (btnBackCover) {
+        btnBackCover.addEventListener('click', () => goToSpread(0));
+      }
+
+      // Table of Contents Drawer Logic
+      const tocDrawer = document.getElementById('toc-drawer');
+      const tocBackdrop = document.getElementById('toc-backdrop');
+      const btnToc = document.getElementById('btn-toc');
+      const btnCloseToc = document.getElementById('btn-close-toc');
+
+      function openToc() {
+        tocBackdrop.classList.remove('hidden');
+        tocDrawer.classList.remove('translate-x-full');
+      }
+
+      function closeToc() {
+        tocDrawer.classList.add('translate-x-full');
+        tocBackdrop.classList.add('hidden');
+      }
+
+      btnToc.addEventListener('click', openToc);
+      btnCloseToc.addEventListener('click', closeToc);
+      tocBackdrop.addEventListener('click', closeToc);
+
+      // Jump-to-page buttons (both in TOC drawer and inside Editorial TOC page)
+      document.querySelectorAll('[data-goto]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-goto'), 10);
+          goToSpread(idx);
+        });
+      });
+
+      // Keyboard Arrow Navigation (RTL: Left Arrow = Next Page, Right Arrow = Previous Page)
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeToc();
+        } else if (e.key === 'ArrowLeft') {
+          goToSpread(currentSpread + 1);
+        } else if (e.key === 'ArrowRight') {
+          goToSpread(currentSpread - 1);
+        }
+      });
+
+      // Touch Swipe Support for Mobile & Tablets
+      let touchStartX = 0;
+      let touchEndX = 0;
+      const stage = document.getElementById('stage-wrapper');
+
+      stage.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+
+      stage.addEventListener('touchend', (e) => {
+        touchEndX = e.changedTouches[0].screenX;
+        const diff = touchStartX - touchEndX;
+        // In RTL: swiping right-to-left (diff > 55) or left-to-right (diff < -55)
+        if (diff < -55) {
+          goToSpread(currentSpread + 1);
+        } else if (diff > 55) {
+          goToSpread(currentSpread - 1);
+        }
+      }, { passive: true });
+
+      // Zoom Controls
+      const zoomLabel = document.getElementById('zoom-label');
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        if (zoomLevel < 1.2) {
+          zoomLevel = Math.round((zoomLevel + 0.1) * 10) / 10;
+          bookEl.style.transform = `scale(${zoomLevel})`;
+          zoomLabel.textContent = `${Math.round(zoomLevel * 100)}%`;
+        }
+      });
+
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        if (zoomLevel > 0.8) {
+          zoomLevel = Math.round((zoomLevel - 0.1) * 10) / 10;
+          bookEl.style.transform = `scale(${zoomLevel})`;
+          zoomLabel.textContent = `${Math.round(zoomLevel * 100)}%`;
+        }
+      });
+
+      // Fullscreen Toggle
+      document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      // Print / Save as PDF
+      document.getElementById('btn-print').addEventListener('click', () => {
+        window.print();
+      });
+
+      // Interactive Lab Checklist Counter (Page 12)
+      const labChecks = Array.from(document.querySelectorAll('.lab-check'));
+      const labProgress = document.getElementById('lab-progress');
+      labChecks.forEach(chk => {
+        chk.addEventListener('change', () => {
+          const done = labChecks.filter(c => c.checked).length;
+          labProgress.textContent = `${done} / ${labChecks.length} مكتمل`;
+          labProgress.className = done === labChecks.length
+            ? 'font-mono text-xs font-bold text-amber-300'
+            : 'font-mono text-xs font-bold text-emerald-400';
+        });
+      });
+
+      // Interactive Quiz Logic (Page 12)
+      const quizBtns = Array.from(document.querySelectorAll('.quiz-btn'));
+      const quizFeedback = document.getElementById('quiz-feedback');
+      quizBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const isCorrect = btn.getAttribute('data-correct') === 'true';
+          quizBtns.forEach(b => {
+            b.classList.remove('border-emerald-400', 'bg-emerald-950/80', 'border-rose-400', 'bg-rose-950/80');
+          });
+          quizFeedback.classList.remove('hidden');
+
+          if (isCorrect) {
+            btn.classList.add('border-emerald-400', 'bg-emerald-950/80');
+            quizFeedback.textContent = '✓ إجابة صحيحة! في طبقة ربط البيانات (Data Link - Layer 2) يتحول الـ Packet إلى Frame وتُضاف عناوين MAC.';
+            quizFeedback.className = 'mt-2 text-xs font-bold text-emerald-400';
+          } else {
+            btn.classList.add('border-rose-400', 'bg-rose-950/80');
+            quizFeedback.textContent = '✕ حاول مرة أخرى: تذكّر أن عناوين MAC والإطارات (Frames) تعمل في الطبقة الثانية.';
+            quizFeedback.className = 'mt-2 text-xs font-bold text-rose-400';
+          }
+        });
+      });
+
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
