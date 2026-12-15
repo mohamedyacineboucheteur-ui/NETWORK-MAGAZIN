@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مجلة الشبكات - NETWORKING MAGAZINE | العدد الثاني | إصدار التطبيقات والبروتوكولات</title>
+  <!-- Google Fonts: Cairo, Tajawal, Amiri & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'sans-serif'],
+            serif: ['Amiri', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            indigoNight: {
+              950: '#070919',
+              900: '#0e132e',
+              800: '#171f47',
+              700: '#232e66',
+            },
+            paper: {
+              50: '#fcfbf7',
+              100: '#f7f5ee',
+              200: '#ede9dc',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --paper-bg: #fcfbf7;
+      --ink-color: #13182b;
+      --accent-emerald: #059669;
+      --accent-indigo: #4f46e5;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 50% 35%, #19214a 0%, #090d21 75%, #040612 100%);
+      color: #f8fafc;
+      font-family: 'Cairo', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Ambient Indigo-Emerald Desk Grid */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(52, 211, 153, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(129, 140, 248, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Magazine Stage & 3D Perspective */
+    .stage-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      perspective: 2600px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .magazine-book {
+      position: relative;
+      width: 100%;
+      max-width: 1220px;
+      height: 760px;
+      max-height: calc(100vh - 135px);
+      min-height: 540px;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    /* Double-Page Spread Container */
+    .spread {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-radius: 10px;
+      box-shadow:
+        0 30px 70px -15px rgba(0, 0, 0, 0.88),
+        0 0 0 1px rgba(255, 255, 255, 0.09);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform-origin: center center;
+      transition: opacity 0.45s ease, transform 0.65s cubic-bezier(0.23, 1, 0.32, 1), visibility 0.45s;
+      overflow: hidden;
+      background: var(--paper-bg);
+    }
+
+    .spread.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: rotateY(0deg) scale(1);
+      z-index: 5;
+    }
+
+    /* 3D Page Turn Transitions (RTL aware) */
+    .spread.flip-out-next {
+      opacity: 0;
+      transform: rotateY(18deg) scale(0.97);
+    }
+    .spread.flip-out-prev {
+      opacity: 0;
+      transform: rotateY(-18deg) scale(0.97);
+    }
+
+    /* Single Cover Mode (Front / Back Cover centered like a closed magazine) */
+    .spread.single-cover-mode {
+      grid-template-columns: 1fr;
+      max-width: 610px;
+      margin: 0 auto;
+    }
+
+    /* Realistic Paper Sheet & Crisp Texture */
+    .mag-page {
+      position: relative;
+      background-color: var(--paper-bg);
+      background-image:
+        radial-gradient(rgba(15, 23, 42, 0.025) 1px, transparent 0),
+        linear-gradient(180deg, rgba(255,255,255,0.75) 0%, rgba(243,240,232,0.42) 100%);
+      background-size: 16px 16px, 100% 100%;
+      color: var(--ink-color);
+      padding: 26px 32px 22px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+
+    .mag-page::-webkit-scrollbar {
+      width: 5px;
+    }
+    .mag-page::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 999px;
+    }
+
+    /* Central Spine Shadows for Facing Pages (RTL: Right page is first in grid, Left page is second) */
+    .spread:not(.single-cover-mode) .page-right {
+      border-left: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow: inset 24px 0 34px -22px rgba(15, 23, 42, 0.24);
+    }
+
+    .spread:not(.single-cover-mode) .page-left {
+      box-shadow: inset -24px 0 34px -22px rgba(15, 23, 42, 0.24);
+    }
+
+    /* Editorial Typography & Drop Cap */
+    .editorial-lead::first-letter {
+      float: right;
+      font-family: 'Amiri', serif;
+      font-size: 3.1rem;
+      line-height: 0.85;
+      padding-left: 10px;
+      padding-top: 4px;
+      font-weight: 700;
+      color: #059669;
+    }
+
+    .pull-quote {
+      border-right: 4px solid #059669;
+      background: linear-gradient(90deg, rgba(5, 150, 105, 0.03) 0%, rgba(5, 150, 105, 0.1) 100%);
+      padding: 10px 14px;
+      font-family: 'Amiri', serif;
+      font-size: 1.06rem;
+      line-height: 1.55;
+      color: #0e132e;
+      border-radius: 6px 0 0 6px;
+    }
+
+    .running-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .running-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #475569;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 7px;
+      margin-top: 12px;
+      flex-shrink: 0;
+    }
+
+    .page-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #0e132e;
+      color: #34d399;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    /* Issue 02 Luxury Deep Indigo & Emerald Cover Styling */
+    .front-cover-sheet {
+      background:
+        radial-gradient(circle at 22% 30%, rgba(16, 185, 129, 0.25) 0%, transparent 48%),
+        radial-gradient(circle at 80% 76%, rgba(99, 102, 241, 0.28) 0%, transparent 48%),
+        linear-gradient(155deg, #060919 0%, #11183c 52%, #071422 100%);
+      color: #ffffff;
+      padding: 26px 30px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .cover-graphic-float {
+      animation: floatSlow 6s ease-in-out infinite;
+    }
+
+    /* Mobile Responsive Adaptation (Single Page View on Small Screens) */
+    @media (max-width: 960px) {
+      .magazine-book {
+        height: auto;
+        min-height: 76vh;
+        max-height: none;
+      }
+      .spread {
+        position: relative;
+        display: none;
+        grid-template-columns: 1fr;
+        border-radius: 12px;
+      }
+      .spread.active {
+        display: grid;
+      }
+      .spread.single-cover-mode {
+        max-width: 100%;
+      }
+      .spread:not(.single-cover-mode) .page-right {
+        border-left: none;
+        border-bottom: 3px dashed #cbd5e1;
+        box-shadow: none;
+      }
+      .spread:not(.single-cover-mode) .page-left {
+        box-shadow: none;
+      }
+      .mag-page {
+        padding: 20px 18px;
+        overflow-y: visible;
+      }
+    }
+
+    /* Print / Save PDF Styling */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      body::before, .top-toolbar, .bottom-controls, .toc-drawer-backdrop, #toc-drawer {
+        display: none !important;
+      }
+      .stage-wrapper {
+        display: block !important;
+        padding: 0 !important;
+      }
+      .magazine-book {
+        height: auto !important;
+        max-height: none !important;
+        max-width: 100% !important;
+        transform: none !important;
+      }
+      .spread {
+        position: relative !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        page-break-after: always;
+        break-after: page;
+        box-shadow: none !important;
+        margin-bottom: 20px;
+        border: 1px solid #cbd5e1;
+      }
+      .spread.single-cover-mode {
+        grid-template-columns: 1fr !important;
+        max-width: 100% !important;
+      }
+      .mag-page {
+        overflow: visible !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Editorial Control Bar -->
+  <header class="top-toolbar relative z-30 bg-indigoNight-950/90 backdrop-blur-md border-b border-emerald-500/25 px-4 py-2.5 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <button id="btn-toc" type="button" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-sm font-bold transition cursor-pointer" title="فهرس المحتويات">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+        <span>فهرس العدد الثاني</span>
+      </button>
+      <div class="hidden sm:flex flex-col">
+        <span class="text-xs font-extrabold tracking-wider text-emerald-400">NETWORKING MAGAZINE • ISSUE 02</span>
+        <span class="text-sm font-bold text-white">مجلة الشبكات — العدد الثاني | إصدار التطبيقات والبروتوكولات</span>
+      </div>
+    </div>
+
+    <!-- Quick Spread Indicator Dots -->
+    <div class="hidden lg:flex items-center gap-1.5 bg-indigoNight-900/90 px-2.5 py-1.5 rounded-xl border border-indigo-500/30" id="spread-dots">
+      <!-- Populated dynamically via JS -->
+    </div>
+
+    <!-- Zoom, Print & Fullscreen Controls -->
+    <div class="flex items-center gap-2">
+      <div class="hidden md:flex items-center bg-indigoNight-900 rounded-lg border border-indigo-500/30 p-0.5">
+        <button id="btn-zoom-out" type="button" class="px-2.5 py-1 text-slate-300 hover:text-white text-sm font-bold rounded-md hover:bg-indigoNight-800 transition cursor-pointer" title="تصغير">−</button>
+        <span id="zoom-label" class="px-2 text-xs font-mono text-emerald-300">100%</span>
+        <button id="btn-zoom-in" type="button" class="px-2.5 py-1 text-slate-300 hover:text-white text-sm font-bold rounded-md hover:bg-indigoNight-800 transition cursor-pointer" title="تكبير">+</button>
+      </div>
+
+      <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigoNight-800 hover:bg-indigoNight-700 border border-indigo-400/30 text-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer" title="طباعة أو حفظ PDF">
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+        </svg>
+        <span class="hidden sm:inline">طباعة / PDF</span>
+      </button>
+
+      <button id="btn-fullscreen" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigoNight-800 hover:bg-indigoNight-700 border border-indigo-400/30 text-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer" title="ملء الشاشة">
+        <svg class="w-4 h-4 text-indigo-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+        <span class="hidden sm:inline">ملء الشاشة</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Table of Contents Slide-Over Drawer -->
+  <div id="toc-backdrop" class="toc-drawer-backdrop fixed inset-0 bg-black/65 backdrop-blur-xs z-40 hidden transition-opacity"></div>
+  <aside id="toc-drawer" class="fixed top-0 right-0 h-full w-80 max-w-[88vw] bg-indigoNight-900 border-l border-emerald-500/30 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-5 border-b border-indigo-800/70 flex items-center justify-between">
+      <div>
+        <span class="text-xs font-mono text-emerald-400 uppercase">ISSUE 02 DIRECTORY</span>
+        <h2 class="text-lg font-extrabold text-white">فهرس صفحات العدد الثاني</h2>
+      </div>
+      <button id="btn-close-toc" type="button" class="p-2 rounded-lg bg-indigoNight-800 hover:bg-indigoNight-700 text-slate-300 cursor-pointer">✕</button>
+    </div>
+    <nav class="p-4 flex-1 overflow-y-auto space-y-2">
+      <button data-goto="0" class="toc-item w-full text-right p-3 rounded-xl bg-indigoNight-800/80 hover:bg-emerald-500/20 border border-indigo-700/60 hover:border-emerald-400/50 transition flex items-center justify-between cursor-pointer">
+        <div>
+          <div class="text-xs text-emerald-400 font-bold">الغلاف الرئيسي</div>
+          <div class="text-sm font-extrabold text-white">مجلة الشبكات — العدد الثاني</div>
+        </div>
+        <span class="font-mono text-xs bg-indigoNight-950 px-2 py-1 rounded text-emerald-300">صفحة 1</span>
+      </button>
+
+      <button data-goto="1" class="toc-item w-full text-right p-3 rounded-xl bg-indigoNight-800/80 hover:bg-emerald-500/20 border border-indigo-700/60 hover:border-emerald-400/50 transition flex items-center justify-between cursor-pointer">
+        <div>
+          <div class="text-xs text-indigo-300 font-bold">الافتتاحية + الوحدة الأولى</div>
+          <div class="text-sm font-extrabold text-white">رحلة البريد الإلكتروني في الحي</div>
+        </div>
+        <span class="font-mono text-xs bg-indigoNight-950 px-2 py-1 rounded text-emerald-300">2 - 3</span>
+      </button>
+
+      <button data-goto="2" class="toc-item w-full text-right p-3 rounded-xl bg-indigoNight-800/80 hover:bg-emerald-500/20 border border-indigo-700/60 hover:border-emerald-400/50 transition flex items-center justify-between cursor-pointer">
+        <div>
+          <div class="text-xs text-emerald-400 font-bold">الوحدة الثانية — الدرس الثاني</div>
+          <div class="text-sm font-extrabold text-white">هندسة العنونة IPv4 و IPv6 و Subnetting</div>
+        </div>
+        <span class="font-mono text-xs bg-indigoNight-950 px-2 py-1 rounded text-emerald-300">4 - 5</span>
+      </button>
+
+      <button data-goto="3" class="toc-item w-full text-right p-3 rounded-xl bg-indigoNight-800/80 hover:bg-emerald-500/20 border border-indigo-700/60 hover:border-emerald-400/50 transition flex items-center justify-between cursor-pointer">
+        <div>
+          <div class="text-xs text-emerald-400 font-bold">الوحدة الثالثة — الدرس الثالث</div>
+          <div class="text-sm font-extrabold text-white">المحرك الخفي: DHCP و DNS و NAT</div>
+        </div>
+        <span class="font-mono text-xs bg-indigoNight-950 px-2 py-1 rounded text-emerald-300">6 - 7</span>
+      </button>
+
+      <button data-goto="4" class="toc-item w-full text-right p-3 rounded-xl bg-indigoNight-800/80 hover:bg-emerald-500/20 border border-indigo-700/60 hover:border-emerald-400/50 transition flex items-center justify-between cursor-pointer">
+        <div>
+          <div class="text-xs text-emerald-400 font-bold">الوحدة الرابعة — الدرس الرابع</div>
+          <div class="text-sm font-extrabold text-white">بروتوكولات النقل TCP و UDP والمنافذ</div>
+        </div>
+        <span class="font-mono text-xs bg-indigoNight-950 px-2 py-1 rounded text-emerald-300">8 - 9</span>
+      </button>
+
+      <button data-goto="5" class="toc-item w-full text-right p-3 rounded-xl bg-indigoNight-800/80 hover:bg-emerald-500/20 border border-indigo-700/60 hover:border-emerald-400/50 transition flex items-center justify-between cursor-pointer">
+        <div>
+          <div class="text-xs text-emerald-400 font-bold">الوحدة الخامسة — الدرس الخامس</div>
+          <div class="text-sm font-extrabold text-white">التوجيه بين الشبكات وبروتوكول ARP</div>
+        </div>
+        <span class="font-mono text-xs bg-indigoNight-950 px-2 py-1 rounded text-emerald-300">10 - 11</span>
+      </button>
+
+      <button data-goto="6" class="toc-item w-full text-right p-3 rounded-xl bg-indigoNight-800/80 hover:bg-emerald-500/20 border border-indigo-700/60 hover:border-emerald-400/50 transition flex items-center justify-between cursor-pointer">
+        <div>
+          <div class="text-xs text-amber-400 font-bold">الغلاف الخلفي التفاعلي</div>
+          <div class="text-sm font-extrabold text-white">ركن التحدي التطبيقي والاختبار</div>
+        </div>
+        <span class="font-mono text-xs bg-indigoNight-950 px-2 py-1 rounded text-emerald-300">صفحة 12</span>
+      </button>
+    </nav>
+    <div class="p-4 border-t border-indigo-800/70 text-xs text-slate-400 text-center">
+      استخدم أسهم لوحة المفاتيح <span class="text-emerald-400 font-mono">← / →</span> لتقليب الصفحات
+    </div>
+  </aside>
+
+  <!-- Main 3D Magazine Stage -->
+  <main class="stage-wrapper" id="stage-wrapper">
+    <div class="magazine-book" id="magazine-book">
+
+      <!-- =========================================================
+           SPREAD 0: FRONT COVER (Page 1)
+      ========================================================== -->
+      <section class="spread single-cover-mode active" data-spread="0" aria-label="غلاف العدد الثاني">
+        <div class="front-cover-sheet rounded-xl border border-emerald-400/35">
+          <!-- Decorative Inner Technical Frame -->
+          <div class="absolute inset-3 border border-emerald-300/25 rounded-lg pointer-events-none"></div>
+
+          <!-- Top Masthead -->
+          <div class="relative z-10 text-center pt-1">
+            <div class="flex items-center justify-between text-[11px] font-bold text-emerald-300 border-b border-emerald-400/25 pb-2 mb-3">
+              <span>العدد الثاني | إصدار التطبيقات والبروتوكولات</span>
+              <span class="font-mono tracking-widest">ISSN 2027-NET2</span>
+              <span>طبعة رقمية تفاعلية</span>
+            </div>
+
+            <h1 class="text-5xl sm:text-6xl font-black tracking-tight text-white drop-shadow-[0_4px_22px_rgba(16,185,129,0.45)] leading-tight">
+              مجلة الشبكات
+            </h1>
+            <div class="mt-1.5 inline-block px-4 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono text-xs sm:text-sm font-bold tracking-[0.22em]">
+              NETWORKING MAGAZINE
+            </div>
+            <p class="mt-2.5 text-sm sm:text-base font-bold text-indigo-200">
+              رحلة الرسائل، العنونة، وبروتوكولات الإنترنت من جهازك إلى العالم
+            </p>
+          </div>
+
+          <!-- Centerpiece Global Routing & Mail Packet SVG -->
+          <div class="relative z-10 my-2.5 flex justify-center cover-graphic-float">
+            <svg viewBox="0 0 430 225" class="w-full max-w-[395px] h-auto drop-shadow-[0_0_26px_rgba(16,185,129,0.35)]">
+              <defs>
+                <radialGradient id="emeraldHalo" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#10b981" stop-opacity="0.45" />
+                  <stop offset="65%" stop-color="#4f46e5" stop-opacity="0.18" />
+                  <stop offset="100%" stop-color="#060919" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="routeArc" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#34d399" />
+                  <stop offset="50%" stop-color="#818cf8" />
+                  <stop offset="100%" stop-color="#fbbf24" />
+                </linearGradient>
+              </defs>
+
+              <circle cx="215" cy="112" r="105" fill="url(#emeraldHalo)" />
+
+              <!-- High-Altitude Routing Arc (Office -> Cloud Mail Server -> Neighborhood Friend) -->
+              <path d="M 55 152 C 75 40, 355 40, 375 152" fill="none" stroke="url(#routeArc)" stroke-width="2.6" stroke-dasharray="7 4" />
+              <path d="M 85 152 L 345 152" fill="none" stroke="#475569" stroke-width="1.2" stroke-dasharray="3 3" />
+              <text x="215" y="167" text-anchor="middle" fill="#94a3b8" font-family="Cairo" font-size="9.5">50 متراً في الحي ↔ آلاف الكيلومترات عبر الخوادم</text>
+
+              <!-- Cloud Mail & DNS Core (Top Center) -->
+              <g transform="translate(155, 36)">
+                <rect x="0" y="0" width="120" height="48" rx="12" fill="#11183c" stroke="#34d399" stroke-width="2" />
+                <text x="60" y="20" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono" font-size="10" font-weight="700">CLOUD MAIL & DNS</text>
+                <text x="60" y="36" text-anchor="middle" fill="#e0e7ff" font-family="JetBrains Mono" font-size="8.5">SMTP • IMAP • IPv6</text>
+              </g>
+
+              <!-- Left Node: Sender Wi-Fi & NAT Router -->
+              <g transform="translate(18, 126)">
+                <rect x="0" y="0" width="84" height="44" rx="8" fill="#0f292e" stroke="#34d399" stroke-width="1.6" />
+                <text x="42" y="18" text-anchor="middle" fill="#ffffff" font-family="Cairo" font-size="10" font-weight="700">مكتبك (Wi-Fi)</text>
+                <text x="42" y="33" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono" font-size="8">NAT → ISP</text>
+              </g>
+
+              <!-- Right Node: Neighbor Friend Wi-Fi -->
+              <g transform="translate(328, 126)">
+                <rect x="0" y="0" width="84" height="44" rx="8" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.6" />
+                <text x="42" y="18" text-anchor="middle" fill="#ffffff" font-family="Cairo" font-size="10" font-weight="700">صديقك بالحي</text>
+                <text x="42" y="33" text-anchor="middle" fill="#c7d2fe" font-family="JetBrains Mono" font-size="8">ISP → Wi-Fi</text>
+              </g>
+
+              <!-- Top Protocol Badges -->
+              <rect x="12" y="14" width="82" height="22" rx="5" fill="#11183c" stroke="#34d399" stroke-width="1" />
+              <text x="53" y="28" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="9" font-weight="700">IPv4 & IPv6</text>
+
+              <rect x="336" y="14" width="82" height="22" rx="5" fill="#11183c" stroke="#818cf8" stroke-width="1" />
+              <text x="377" y="28" text-anchor="middle" fill="#c7d2fe" font-family="JetBrains Mono" font-size="9" font-weight="700">NAT & DHCP</text>
+
+              <rect x="12" y="186" width="82" height="22" rx="5" fill="#11183c" stroke="#fbbf24" stroke-width="1" />
+              <text x="53" y="200" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono" font-size="9" font-weight="700">DNS & HTTP</text>
+
+              <rect x="172" y="186" width="86" height="22" rx="5" fill="#11183c" stroke="#34d399" stroke-width="1" />
+              <text x="215" y="200" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono" font-size="9" font-weight="700">SMTP / IMAP</text>
+
+              <rect x="336" y="186" width="82" height="22" rx="5" fill="#11183c" stroke="#818cf8" stroke-width="1" />
+              <text x="377" y="200" text-anchor="middle" fill="#c7d2fe" font-family="JetBrains Mono" font-size="9" font-weight="700">ROUTING</text>
+            </svg>
+          </div>
+
+          <!-- Cover Feature Highlights & Action Footer -->
+          <div class="relative z-10 space-y-2.5">
+            <div class="grid grid-cols-2 gap-2 text-right">
+              <div class="bg-indigoNight-900/85 border-r-4 border-emerald-400 p-2.5 rounded-l-lg">
+                <span class="text-[11px] font-bold text-emerald-400 block">قصة العدد التفاعلية</span>
+                <span class="text-xs sm:text-sm font-extrabold text-white">رحلة الإيميل: كيف تصل رسالتك لصديق في نفس الحي عبر خوادم العالم؟</span>
+              </div>
+              <div class="bg-indigoNight-900/85 border-r-4 border-indigo-400 p-2.5 rounded-l-lg">
+                <span class="text-[11px] font-bold text-indigo-300 block">هندسة العنونة</span>
+                <span class="text-xs sm:text-sm font-extrabold text-white">أسرار IPv4 و IPv6 وتقسيم الشبكات Subnetting</span>
+              </div>
+              <div class="bg-indigoNight-900/85 border-r-4 border-amber-400 p-2.5 rounded-l-lg">
+                <span class="text-[11px] font-bold text-amber-300 block">خدمات الخلفية</span>
+                <span class="text-xs sm:text-sm font-extrabold text-white">كيف يعمل DHCP و DNS و NAT في كل ثانية؟</span>
+              </div>
+              <div class="bg-indigoNight-900/85 border-r-4 border-cyan-400 p-2.5 rounded-l-lg">
+                <span class="text-[11px] font-bold text-cyan-300 block">التوجيه الديناميكي</span>
+                <span class="text-xs sm:text-sm font-extrabold text-white">كيف تختار الراوترات أسرع طريق في الإنترنت؟</span>
+              </div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-between gap-4 border-t border-emerald-400/20">
+              <!-- Realistic Issue 02 Barcode -->
+              <div class="bg-white px-2.5 py-1.5 rounded flex items-center gap-2 text-slate-900">
+                <svg class="w-16 h-7" viewBox="0 0 80 30">
+                  <rect x="2" y="2" width="2" height="22" fill="#000" />
+                  <rect x="6" y="2" width="4" height="22" fill="#000" />
+                  <rect x="13" y="2" width="1.5" height="22" fill="#000" />
+                  <rect x="17" y="2" width="3" height="22" fill="#000" />
+                  <rect x="23" y="2" width="2" height="22" fill="#000" />
+                  <rect x="28" y="2" width="4" height="22" fill="#000" />
+                  <rect x="35" y="2" width="1.5" height="22" fill="#000" />
+                  <rect x="40" y="2" width="3" height="22" fill="#000" />
+                  <rect x="46" y="2" width="2" height="22" fill="#000" />
+                  <rect x="51" y="2" width="4" height="22" fill="#000" />
+                  <rect x="58" y="2" width="2" height="22" fill="#000" />
+                  <rect x="63" y="2" width="3" height="22" fill="#000" />
+                  <rect x="69" y="2" width="2" height="22" fill="#000" />
+                  <rect x="74" y="2" width="3" height="22" fill="#000" />
+                  <text x="40" y="29" text-anchor="middle" font-family="monospace" font-size="6" fill="#000">9 772027 002002</text>
+                </svg>
+                <div class="text-[10px] font-mono font-bold leading-tight">
+                  <div>ISSUE 02</div>
+                  <div class="text-emerald-700">FREE EDITION</div>
+                </div>
+              </div>
+
+              <button id="btn-open-issue" type="button" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-gradient-to-l from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-indigoNight-950 font-black text-base shadow-[0_0_25px_rgba(16,185,129,0.5)] transition transform hover:scale-[1.02] cursor-pointer">
+                <span>افتح العدد الثاني</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SPREAD 1 (Pages 2 - 3): Editorial TOC & Unit 1 (Email Journey)
+      ========================================================== -->
+      <section class="spread" data-spread="1" aria-label="الصفحتان 2 و 3">
+        <!-- PAGE 2 (Right Page in RTL): Editorial Intro & Table of Contents -->
+        <article class="mag-page page-right">
+          <div>
+            <div class="running-header">
+              <span>مجلة الشبكات — العدد الثاني</span>
+              <span>الافتتاحية وفهرس الوحدات</span>
+            </div>
+
+            <div class="mb-2.5">
+              <span class="inline-block px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-900 text-xs font-extrabold mb-1">كلمة التحرير</span>
+              <h2 class="text-xl sm:text-2xl font-black text-indigoNight-900 leading-snug">
+                من ربط الكابلات إلى ذكاء التوجيه والبروتوكولات
+              </h2>
+            </div>
+
+            <p class="editorial-lead text-xs sm:text-sm leading-relaxed text-slate-700 mb-3 text-justify">
+              بعد أن وضعنا في العدد الأول حجر الأساس لبناء الشبكات المحلية وتقسيمها افتراضيًا عبر <span class="font-mono font-bold text-indigo-800">VLANs</span>، ننتقل في هذا العدد الثاني إلى العقل البرمجي الذي يحرّك شبكة الإنترنت العالمية. ستكتشف كيف تحصل الأجهزة على عناوين <span class="font-mono font-bold">IP</span> تلقائيًا، وكيف تُترجم الأسماء إلى أرقام، ولماذا تقطع رسالة إلكترونية صغيرة آلاف الكيلومترات لتصل إلى جارك في نفس الحي!
+            </p>
+
+            <blockquote class="pull-quote mb-3.5 text-xs sm:text-sm">
+              «حين ترسل إيميلاً إلى جارك في الحي، فإن رسالتك تعبر المحيطات عبر خوادم البريد لتعود إليه في أجزاء من الثانية؛ تلك هي عبقرية التوجيه.»
+            </blockquote>
+
+            <div class="border-t-2 border-indigoNight-900 pt-2">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-base font-black text-indigoNight-900">فهرس وحدات العدد الثاني</h3>
+                <span class="text-[11px] font-bold text-emerald-700">انقر للانتقال المباشر ↙</span>
+              </div>
+
+              <div class="space-y-1.5">
+                <button data-goto="1" class="w-full text-right p-2 rounded-lg bg-slate-100 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 transition flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span class="text-xs font-extrabold text-emerald-700">الوحدة 01 •</span>
+                    <span class="text-xs font-bold text-indigoNight-900">رحلة البريد الإلكتروني في الحي (Client-Server, NAT, SMTP)</span>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-slate-600">ص 03</span>
+                </button>
+
+                <button data-goto="2" class="w-full text-right p-2 rounded-lg bg-slate-100 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 transition flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span class="text-xs font-extrabold text-emerald-700">الوحدة 02 •</span>
+                    <span class="text-xs font-bold text-indigoNight-900">هندسة العنونة الرقمية (IPv4, IPv6, Subnet Mask & CIDR)</span>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-slate-600">ص 04-05</span>
+                </button>
+
+                <button data-goto="3" class="w-full text-right p-2 rounded-lg bg-slate-100 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 transition flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span class="text-xs font-extrabold text-emerald-700">الوحدة 03 •</span>
+                    <span class="text-xs font-bold text-indigoNight-900">المحرك الخفي للإنترنت (DHCP, DNS & NAT Translation)</span>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-slate-600">ص 06-07</span>
+                </button>
+
+                <button data-goto="4" class="w-full text-right p-2 rounded-lg bg-slate-100 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 transition flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span class="text-xs font-extrabold text-emerald-700">الوحدة 04 •</span>
+                    <span class="text-xs font-bold text-indigoNight-900">بروتوكولات النقل والتطبيقات (TCP Handshake vs UDP)</span>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-slate-600">ص 08-09</span>
+                </button>
+
+                <button data-goto="5" class="w-full text-right p-2 rounded-lg bg-slate-100 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 transition flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span class="text-xs font-extrabold text-emerald-700">الوحدة 05 •</span>
+                    <span class="text-xs font-bold text-indigoNight-900">التوجيه بين الشبكات (Static vs Dynamic Routing & ARP)</span>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-slate-600">ص 10-11</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>NETWORKING MAGAZINE • ISSUE 02</span>
+            <span class="page-badge">02</span>
+          </div>
+        </article>
+
+        <!-- PAGE 3 (Left Page in RTL): Unit 1 / Lesson 1 (Email Journey in the Neighborhood) -->
+        <article class="mag-page page-left">
+          <div>
+            <div class="running-header">
+              <span>الوحدة الأولى • قصة العدد</span>
+              <span>CLIENT-SERVER & EMAIL ROUTING</span>
+            </div>
+
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded bg-indigoNight-900 text-emerald-400 font-mono text-xs font-bold">UNIT 01</span>
+              <span class="text-xs font-extrabold text-indigo-700">الدرس الأول</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-black text-indigoNight-900 mb-1.5 leading-tight">
+              رحلة البريد الإلكتروني من مكتبك إلى صديقك في الحي
+            </h2>
+
+            <p class="text-xs leading-relaxed text-slate-700 mb-2 text-justify">
+              حتى لو كان صديقك يبعد عن مكتبك <strong>50 متراً فقط</strong> في نفس الحي، فإن رسالة البريد الإلكتروني لا تقفز مباشرة عبر الهواء من جهازك إلى جهازه؛ لأن البريد الإلكتروني يعتمد على بنية <strong>العميل والخادم (<span class="font-mono text-emerald-800">Client-Server</span>)</strong>.
+            </p>
+
+            <!-- Custom Detailed SVG Diagram: Email Journey from Office to Neighbor -->
+            <figure class="my-2 bg-indigoNight-950 rounded-xl p-2 border border-slate-300 shadow-xs">
+              <svg viewBox="0 0 520 220" class="w-full h-auto">
+                <rect x="0" y="0" width="520" height="220" rx="8" fill="#070a1c" />
+                <text x="260" y="18" text-anchor="middle" fill="#34d399" font-family="Cairo" font-size="10.5" font-weight="700">مسار رسالة البريد الإلكتروني من مكتبك إلى صديقك في الحي</text>
+
+                <!-- Cloud Mail Server (Top Center) -->
+                <g transform="translate(185, 28)">
+                  <rect x="0" y="0" width="150" height="44" rx="8" fill="#171f47" stroke="#34d399" stroke-width="1.6" />
+                  <text x="75" y="18" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono" font-size="9.5" font-weight="700">MAIL SERVER (Gmail)</text>
+                  <text x="75" y="33" text-anchor="middle" fill="#e0e7ff" font-family="JetBrains Mono" font-size="8">3. SMTP (إرسال) → IMAP (جلب)</text>
+                </g>
+
+                <!-- Sender ISP (Left Middle) -->
+                <g transform="translate(42, 82)">
+                  <rect x="0" y="0" width="110" height="34" rx="6" fill="#0f292e" stroke="#10b981" stroke-width="1.2" />
+                  <text x="55" y="15" text-anchor="middle" fill="#a7f3d0" font-family="Cairo" font-size="9" font-weight="700">مزود الإنترنت (ISP)</text>
+                  <text x="55" y="27" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono" font-size="7.5">توجيه نحو الخوادم</text>
+                </g>
+
+                <!-- Friend ISP (Right Middle) -->
+                <g transform="translate(368, 82)">
+                  <rect x="0" y="0" width="110" height="34" rx="6" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.2" />
+                  <text x="55" y="15" text-anchor="middle" fill="#c7d2fe" font-family="Cairo" font-size="9" font-weight="700">مزود الإنترنت (ISP)</text>
+                  <text x="55" y="27" text-anchor="middle" fill="#a5b4fc" font-family="JetBrains Mono" font-size="7.5">عودة إلى شبكة الحي</text>
+                </g>
+
+                <!-- Arrows Up & Down -->
+                <path d="M 120 82 L 185 52" fill="none" stroke="#34d399" stroke-width="2" />
+                <polygon points="181,50 189,50 185,57" fill="#34d399" />
+
+                <path d="M 335 52 L 400 82" fill="none" stroke="#fbbf24" stroke-width="2" />
+                <polygon points="396,83 403,84 401,77" fill="#fbbf24" />
+
+                <!-- Sender Home Router (Bottom Left-Center) -->
+                <g transform="translate(115, 144)">
+                  <rect x="0" y="0" width="90" height="38" rx="6" fill="#1e293b" stroke="#34d399" stroke-width="1.4" />
+                  <text x="45" y="16" text-anchor="middle" fill="#fff" font-family="Cairo" font-size="9" font-weight="700">راوترك + NAT</text>
+                  <text x="45" y="29" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono" font-size="7.5">2. IP خاص → عام</text>
+                </g>
+
+                <!-- Friend Home Router (Bottom Right-Center) -->
+                <g transform="translate(315, 144)">
+                  <rect x="0" y="0" width="90" height="38" rx="6" fill="#1e293b" stroke="#818cf8" stroke-width="1.4" />
+                  <text x="45" y="16" text-anchor="middle" fill="#fff" font-family="Cairo" font-size="9" font-weight="700">راوتر صديقك</text>
+                  <text x="45" y="29" text-anchor="middle" fill="#c7d2fe" font-family="JetBrains Mono" font-size="7.5">4. استقبال الحزم</text>
+                </g>
+
+                <!-- Links Router <-> ISP -->
+                <line x1="145" y1="144" x2="110" y2="116" stroke="#34d399" stroke-width="1.8" />
+                <line x1="375" y1="144" x2="410" y2="116" stroke="#fbbf24" stroke-width="1.8" />
+
+                <!-- Sender Laptop (Far Bottom Left) -->
+                <g transform="translate(12, 144)">
+                  <rect x="0" y="0" width="82" height="38" rx="6" fill="#064e3b" stroke="#34d399" stroke-width="1.4" />
+                  <text x="41" y="16" text-anchor="middle" fill="#fff" font-family="Cairo" font-size="9" font-weight="700">1. جهازك</text>
+                  <text x="41" y="29" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="7.5">Wi-Fi موجات</text>
+                </g>
+
+                <!-- Friend Device (Far Bottom Right) -->
+                <g transform="translate(426, 144)">
+                  <rect x="0" y="0" width="82" height="38" rx="6" fill="#312e81" stroke="#818cf8" stroke-width="1.4" />
+                  <text x="41" y="16" text-anchor="middle" fill="#fff" font-family="Cairo" font-size="9" font-weight="700">5. صديقك</text>
+                  <text x="41" y="29" text-anchor="middle" fill="#e0e7ff" font-family="JetBrains Mono" font-size="7.5">Wi-Fi فك التغليف</text>
+                </g>
+
+                <!-- Wi-Fi Links -->
+                <line x1="94" y1="163" x2="115" y2="163" stroke="#34d399" stroke-width="1.8" stroke-dasharray="3 2" />
+                <line x1="405" y1="163" x2="426" y2="163" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="3 2" />
+
+                <!-- Neighborhood Distance Baseline -->
+                <line x1="53" y1="198" x2="467" y2="198" stroke="#64748b" stroke-width="1" stroke-dasharray="4 3" />
+                <rect x="165" y="189" width="190" height="18" rx="4" fill="#11183c" />
+                <text x="260" y="201" text-anchor="middle" fill="#fbbf24" font-family="Cairo" font-size="9" font-weight="700">المسافة الجغرافية في الحي: 50 متراً فقط!</text>
+              </svg>
+              <figcaption class="text-[11px] text-emerald-300 font-semibold text-center mt-1">
+                شكل 1.1: المسار الفعلي لرسالة البريد الإلكتروني عبر NAT ومزود الخدمة وخوادم البريد
+              </figcaption>
+            </figure>
+
+            <ol class="space-y-1 text-[11.5px] text-slate-800 list-decimal list-inside leading-snug">
+              <li><strong>موجات Wi-Fi:</strong> يقسّم جهازك الإيميل إلى حزم ويرسلها لاسلكيًا لراوتر مكتبك.</li>
+              <li><strong>الراوتر و NAT:</strong> يستبدل عنوانك الداخلي (<span class="font-mono">192.168.1.5</span>) بعنوان IP العام ويرسلها لمزود الخدمة (<span class="font-mono">ISP</span>).</li>
+              <li><strong>خادم البريد (<span class="font-mono text-emerald-800 font-bold">SMTP</span>):</strong> يستقبل الخادم الرسالة ويودعها في صندوق صديقك الوارد.</li>
+              <li><strong>العودة للحي (<span class="font-mono text-indigo-800 font-bold">IMAP</span>):</strong> يجلب جهاز صديقك الرسالة عبر مزود الإنترنت وراوتر منزله ويفك تغليفها.</li>
+            </ol>
+          </div>
+
+          <div class="running-footer">
+            <span>الدرس 01 • رحلة البريد الإلكتروني في الحي</span>
+            <span class="page-badge">03</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- =========================================================
+           SPREAD 2 (Pages 4 - 5): Unit 2 (IPv4, IPv6 & Subnetting)
+      ========================================================== -->
+      <section class="spread" data-spread="2" aria-label="الصفحتان 4 و 5">
+        <!-- PAGE 4 (Right Page): IPv4 vs IPv6 & Private vs Public IP -->
+        <article class="mag-page page-right">
+          <div>
+            <div class="running-header">
+              <span>الوحدة الثانية • هندسة العنونة الرقمية</span>
+              <span>IPv4, IPv6 & ADDRESSING</span>
+            </div>
+
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded bg-indigoNight-900 text-emerald-400 font-mono text-xs font-bold">UNIT 02</span>
+              <span class="text-xs font-extrabold text-indigo-700">الدرس الثاني</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black text-indigoNight-900 mb-2 leading-tight">
+              هندسة العنونة الرقمية: أسرار IPv4 و IPv6
+            </h2>
+
+            <p class="editorial-lead text-xs sm:text-sm leading-relaxed text-slate-700 mb-3 text-justify">
+              لكي تصل أي حزمة بيانات إلى وجهتها وسط مليارات الأجهزة، يحتاج كل جهاز إلى هوية رقمية تُسمى عنوان <strong class="font-mono text-emerald-800">IP Address</strong>. يتكون الإصدار الرابع <span class="font-mono font-bold">IPv4</span> من 32 بت مقسمة إلى 4 خانات (Octets) يفصل بينها نقاط، وينقسم منطقيًا إلى جزء يحدد الشبكة (<span class="font-mono">Network ID</span>) وجزء يحدد الجهاز (<span class="font-mono">Host ID</span>).
+            </p>
+
+            <!-- Custom SVG Diagram: IPv4 Breakdown & Private vs Public -->
+            <figure class="my-2 bg-indigoNight-950 rounded-xl p-2.5 border border-slate-300">
+              <svg viewBox="0 0 500 185" class="w-full h-auto">
+                <rect x="0" y="0" width="500" height="185" rx="8" fill="#070a1c" />
+                <text x="250" y="20" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="10.5" font-weight="700">IPv4 STRUCTURE (32-BIT = 4 OCTETS)</text>
+
+                <!-- 4 Octets Boxes -->
+                <rect x="35" y="34" width="95" height="38" rx="6" fill="#065f46" stroke="#34d399" stroke-width="1.4" />
+                <text x="82" y="51" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="13" font-weight="700">192</text>
+                <text x="82" y="65" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="8">11000000</text>
+
+                <rect x="145" y="34" width="95" height="38" rx="6" fill="#065f46" stroke="#34d399" stroke-width="1.4" />
+                <text x="192" y="51" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="13" font-weight="700">168</text>
+                <text x="192" y="65" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="8">10101000</text>
+
+                <rect x="255" y="34" width="95" height="38" rx="6" fill="#065f46" stroke="#34d399" stroke-width="1.4" />
+                <text x="302" y="51" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="13" font-weight="700">1</text>
+                <text x="302" y="65" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="8">00000001</text>
+
+                <rect x="370" y="34" width="95" height="38" rx="6" fill="#312e81" stroke="#818cf8" stroke-width="1.4" />
+                <text x="417" y="51" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="13" font-weight="700">15</text>
+                <text x="417" y="65" text-anchor="middle" fill="#c7d2fe" font-family="JetBrains Mono" font-size="8">00001111</text>
+
+                <!-- Network ID vs Host ID Brackets -->
+                <path d="M 35 78 L 35 86 L 350 86 L 350 78" fill="none" stroke="#34d399" stroke-width="1.5" />
+                <text x="192" y="100" text-anchor="middle" fill="#6ee7b7" font-family="Cairo" font-size="9.5" font-weight="700">عنوان الشبكة (Network ID — 24 Bit)</text>
+
+                <path d="M 370 78 L 370 86 L 465 86 L 465 78" fill="none" stroke="#818cf8" stroke-width="1.5" />
+                <text x="417" y="100" text-anchor="middle" fill="#a5b4fc" font-family="Cairo" font-size="9.5" font-weight="700">الجهاز (Host)</text>
+
+                <!-- Private vs Public Boundary -->
+                <line x1="25" y1="114" x2="475" y2="114" stroke="#1e293b" stroke-width="1.4" />
+                <rect x="25" y="124" width="215" height="48" rx="6" fill="#0f292e" stroke="#34d399" stroke-width="1.2" />
+                <text x="132" y="142" text-anchor="middle" fill="#34d399" font-family="Cairo" font-size="10" font-weight="700">عناوين خاصة (Private IPs)</text>
+                <text x="132" y="159" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="8">10.x.x.x | 172.16-31.x.x | 192.168.x.x</text>
+
+                <rect x="260" y="124" width="215" height="48" rx="6" fill="#1e1b4b" stroke="#fbbf24" stroke-width="1.2" />
+                <text x="367" y="142" text-anchor="middle" fill="#fbbf24" font-family="Cairo" font-size="10" font-weight="700">عناوين عامة (Public IPs)</text>
+                <text x="367" y="159" text-anchor="middle" fill="#fde68a" font-family="Cairo" font-size="9">فريدة عالميًا يخصصها مزود الإنترنت ISP</text>
+              </svg>
+              <figcaption class="text-[11px] text-emerald-300 font-semibold text-center mt-1">
+                شكل 2.1: تشريح عنوان IPv4 والفرق بين العناوين المحلية الخاصة والعناوين العالمية العامة
+              </figcaption>
+            </figure>
+
+            <div class="p-2.5 rounded-xl bg-indigo-50 border-r-4 border-indigo-600 text-xs text-slate-800 leading-relaxed">
+              <strong>لماذا ظهر الإصدار السادس (<span class="font-mono text-indigo-800">IPv6</span>)؟</strong> لأن عناوين <span class="font-mono">IPv4</span> (حوالي 4.3 مليار عنوان) نفدت مع انتشار الهواتف وإنترنت الأشياء، فجاء <span class="font-mono font-bold text-emerald-800">IPv6</span> بطول <strong>128 بت</strong> بصيغة ست عشرية (مثل <span class="font-mono text-[11px]">2001:0db8:85a3::8a2e</span>) ليوفر تريليونات العناوين.
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الوحدة 02 • هندسة العنونة IPv4 & IPv6</span>
+            <span class="page-badge">04</span>
+          </div>
+        </article>
+
+        <!-- PAGE 5 (Left Page): Subnet Mask & CIDR Subnetting -->
+        <article class="mag-page page-left">
+          <div>
+            <div class="running-header">
+              <span>تقسيم الشبكات الفرعية</span>
+              <span>SUBNET MASK & CIDR NOTATION</span>
+            </div>
+
+            <h3 class="text-lg sm:text-xl font-black text-indigoNight-900 mb-2">
+              قناع الشبكة (Subnet Mask) وتقسيم الشبكات
+            </h3>
+            <p class="text-xs sm:text-sm leading-relaxed text-slate-700 mb-3 text-justify">
+              لا يكفي عنوان <span class="font-mono font-bold text-emerald-800">IP</span> وحده لتحديد حدود الشبكة؛ بل يرافقه دائمًا <strong>قناع الشبكة (<span class="font-mono">Subnet Mask</span>)</strong> أو صيغة <span class="font-mono font-bold text-indigo-800">CIDR</span> (مثل <span class="font-mono">/24</span>) ليخبر الراوتر أي جزء من العنوان يمثل الشبكة وأي جزء مخصص للأجهزة.
+            </p>
+
+            <!-- Custom SVG Diagram: Subnetting 192.168.1.0/24 -->
+            <figure class="my-2 bg-indigoNight-950 rounded-xl p-2.5 border border-slate-300">
+              <svg viewBox="0 0 500 205" class="w-full h-auto">
+                <rect x="0" y="0" width="500" height="205" rx="8" fill="#070a1c" />
+                <text x="250" y="20" text-anchor="middle" fill="#34d399" font-family="Cairo" font-size="10.5" font-weight="700">تقسيم شبكة رئيسية (/24) إلى شبكتين فرعيتين (/25)</text>
+
+                <!-- Parent Block -->
+                <rect x="40" y="34" width="420" height="38" rx="6" fill="#171f47" stroke="#818cf8" stroke-width="1.5" />
+                <text x="250" y="51" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="11" font-weight="700">192.168.1.0 / 24  (255.255.255.0)</text>
+                <text x="250" y="65" text-anchor="middle" fill="#a5b4fc" font-family="Cairo" font-size="9">254 جهازًا متاحًا في كتلة واحدة</text>
+
+                <!-- Split Arrows -->
+                <line x1="180" y1="72" x2="140" y2="104" stroke="#34d399" stroke-width="2" />
+                <line x1="320" y1="72" x2="360" y2="104" stroke="#fbbf24" stroke-width="2" />
+
+                <!-- Subnet A -->
+                <rect x="25" y="106" width="215" height="84" rx="7" fill="#064e3b" fill-opacity="0.65" stroke="#34d399" stroke-width="1.5" />
+                <text x="132" y="125" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono" font-size="10.5" font-weight="700">Subnet A: 192.168.1.0 / 25</text>
+                <text x="132" y="142" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="8.5">Mask: 255.255.255.128</text>
+                <text x="132" y="159" text-anchor="middle" fill="#a7f3d0" font-family="Cairo" font-size="9">النطاق: .1 إلى .126 (126 جهازًا)</text>
+                <text x="132" y="176" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="8">Broadcast: 192.168.1.127</text>
+
+                <!-- Subnet B -->
+                <rect x="260" y="106" width="215" height="84" rx="7" fill="#451a03" fill-opacity="0.55" stroke="#fbbf24" stroke-width="1.5" />
+                <text x="367" y="125" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono" font-size="10.5" font-weight="700">Subnet B: 192.168.1.128 / 25</text>
+                <text x="367" y="142" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="8.5">Mask: 255.255.255.128</text>
+                <text x="367" y="159" text-anchor="middle" fill="#fef3c7" font-family="Cairo" font-size="9">النطاق: .129 إلى .254 (126 جهازًا)</text>
+                <text x="367" y="176" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="8">Broadcast: 192.168.1.255</text>
+              </svg>
+              <figcaption class="text-[11px] text-emerald-300 font-semibold text-center mt-1">
+                شكل 2.2: استعارة بت واحد من جزء الأجهزة لتقسيم الشبكة إلى شبكتين فرعيتين مستقلتين
+              </figcaption>
+            </figure>
+
+            <!-- Quick CIDR Reference Table -->
+            <div class="overflow-hidden rounded-xl border border-slate-300 text-xs">
+              <table class="w-full text-right border-collapse">
+                <thead>
+                  <tr class="bg-indigoNight-900 text-white">
+                    <th class="p-2 font-bold">CIDR</th>
+                    <th class="p-2 font-bold">قناع الشبكة (Subnet Mask)</th>
+                    <th class="p-2 font-bold">عدد الأجهزة المتاحة</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 bg-white font-mono text-[11px]">
+                  <tr>
+                    <td class="p-1.5 font-bold text-emerald-700">/24</td>
+                    <td class="p-1.5">255.255.255.0</td>
+                    <td class="p-1.5 font-sans">254 جهازًا (الأكثر شيوعًا محليًا)</td>
+                  </tr>
+                  <tr class="bg-slate-50">
+                    <td class="p-1.5 font-bold text-indigo-700">/25</td>
+                    <td class="p-1.5">255.255.255.128</td>
+                    <td class="p-1.5 font-sans">126 جهازًا لكل شبكة فرعية</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-bold text-amber-700">/30</td>
+                    <td class="p-1.5">255.255.255.252</td>
+                    <td class="p-1.5 font-sans">جهازان فقط (مثالي لربط راوترين)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الدرس 02 • قناع الشبكة والتقسيم الفرعي</span>
+            <span class="page-badge">05</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- =========================================================
+           SPREAD 3 (Pages 6 - 7): Unit 3 (DHCP, DNS & NAT)
+      ========================================================== -->
+      <section class="spread" data-spread="3" aria-label="الصفحتان 6 و 7">
+        <!-- PAGE 6 (Right Page): DHCP DORA & DNS Resolution -->
+        <article class="mag-page page-right">
+          <div>
+            <div class="running-header">
+              <span>الوحدة الثالثة • المحرك الخفي للإنترنت</span>
+              <span>DHCP & DNS AUTOMATION</span>
+            </div>
+
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded bg-indigoNight-900 text-emerald-400 font-mono text-xs font-bold">UNIT 03</span>
+              <span class="text-xs font-extrabold text-indigo-700">الدرس الثالث</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black text-indigoNight-900 mb-2 leading-tight">
+              كيف يعمل DHCP و DNS في كل ثانية؟
+            </h2>
+
+            <p class="editorial-lead text-xs sm:text-sm leading-relaxed text-slate-700 mb-2.5 text-justify">
+              بمجرد اتصالك بشبكة <span class="font-mono font-bold text-emerald-800">Wi-Fi</span>، يعمل خادم <strong class="font-mono text-indigo-800">DHCP</strong> في الخلفية ليمنح جهازك عنوان <span class="font-mono">IP</span> وقناع الشبكة والبوابة الافتراضية تلقائيًا عبر 4 رسائل تُعرف اختصارًا بكلمة <strong class="font-mono text-emerald-800">DORA</strong>. وبعدها يتولى نظام <strong class="font-mono text-indigo-800">DNS</strong> ترجمة أسماء المواقع إلى عناوين رقمية.
+            </p>
+
+            <!-- Custom SVG Diagram: DHCP DORA Handshake & DNS Lookup -->
+            <figure class="my-2 bg-indigoNight-950 rounded-xl p-2.5 border border-slate-300">
+              <svg viewBox="0 0 500 225" class="w-full h-auto">
+                <rect x="0" y="0" width="500" height="225" rx="8" fill="#070a1c" />
+                <line x1="255" y1="15" x2="255" y2="210" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4 4" />
+
+                <!-- Left Side: DHCP DORA -->
+                <text x="128" y="22" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="10.5" font-weight="700">DHCP (DORA PROCESS)</text>
+                <rect x="20" y="34" width="66" height="26" rx="5" fill="#065f46" />
+                <text x="53" y="51" text-anchor="middle" fill="#fff" font-family="Cairo" font-size="9" font-weight="700">جهازك</text>
+                <rect x="170" y="34" width="68" height="26" rx="5" fill="#1e293b" stroke="#34d399" stroke-width="1" />
+                <text x="204" y="51" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono" font-size="8.5" font-weight="700">DHCP SRV</text>
+
+                <!-- 4 Steps -->
+                <line x1="53" y1="78" x2="198" y2="78" stroke="#34d399" stroke-width="1.6" />
+                <polygon points="196,74 204,78 196,82" fill="#34d399" />
+                <text x="128" y="73" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="8">1. DISCOVER (أبحث عن IP)</text>
+
+                <line x1="204" y1="112" x2="59" y2="112" stroke="#fbbf24" stroke-width="1.6" />
+                <polygon points="61,108 53,112 61,116" fill="#fbbf24" />
+                <text x="128" y="107" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono" font-size="8">2. OFFER (أقترح .1.15)</text>
+
+                <line x1="53" y1="146" x2="198" y2="146" stroke="#34d399" stroke-width="1.6" />
+                <polygon points="196,142 204,146 196,150" fill="#34d399" />
+                <text x="128" y="141" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="8">3. REQUEST (أقبل العنوان)</text>
+
+                <line x1="204" y1="180" x2="59" y2="180" stroke="#fbbf24" stroke-width="1.6" />
+                <polygon points="61,176 53,180 61,184" fill="#fbbf24" />
+                <text x="128" y="175" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono" font-size="8">4. ACK (تم التفعيل!)</text>
+
+                <!-- Right Side: DNS Resolution -->
+                <text x="378" y="22" text-anchor="middle" fill="#818cf8" font-family="JetBrains Mono" font-size="10.5" font-weight="700">DNS (دليل أسماء الإنترنت)</text>
+                <rect x="285" y="42" width="185" height="36" rx="6" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.2" />
+                <text x="377" y="58" text-anchor="middle" fill="#fff" font-family="Cairo" font-size="9" font-weight="700">المستخدم يكتب الاسم:</text>
+                <text x="377" y="71" text-anchor="middle" fill="#a5b4fc" font-family="JetBrains Mono" font-size="9">mail.google.com</text>
+
+                <line x1="377" y1="78" x2="377" y2="112" stroke="#818cf8" stroke-width="2" />
+                <polygon points="372,110 377,118 382,110" fill="#818cf8" />
+
+                <rect x="285" y="120" width="185" height="36" rx="6" fill="#0f292e" stroke="#34d399" stroke-width="1.2" />
+                <text x="377" y="136" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono" font-size="9" font-weight="700">DNS RESOLVER (Port 53)</text>
+                <text x="377" y="149" text-anchor="middle" fill="#e2e8f0" font-family="Cairo" font-size="8.5">البحث في السجلات (A / AAAA)</text>
+
+                <line x1="377" y1="156" x2="377" y2="178" stroke="#34d399" stroke-width="2" />
+                <rect x="285" y="180" width="185" height="28" rx="6" fill="#065f46" />
+                <text x="377" y="198" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="9.5" font-weight="700">IP: 142.250.185.37</text>
+              </svg>
+              <figcaption class="text-[11px] text-emerald-300 font-semibold text-center mt-1">
+                شكل 3.1: خطوات التفاوض الأربع في DHCP (يمين) وترجمة الأسماء إلى IP عبر DNS (يسار)
+              </figcaption>
+            </figure>
+
+            <div class="text-xs text-slate-700 bg-slate-100 p-2.5 rounded-xl border border-slate-200">
+              <strong>تشبيه تحريري:</strong> يعمل <span class="font-mono font-bold text-indigo-800">DNS</span> كدليل هاتف ذكي للإنترنت؛ فبدلاً من حفظ أرقام معقدة مثل <span class="font-mono">142.250.185.37</span>، تكتب اسم الموقع فيتولى الخادم إحضار الرقم فورًا.
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الوحدة 03 • أتمتة الشبكات عبر DHCP و DNS</span>
+            <span class="page-badge">06</span>
+          </div>
+        </article>
+
+        <!-- PAGE 7 (Left Page): NAT / PAT Translation Deep Dive -->
+        <article class="mag-page page-left">
+          <div>
+            <div class="running-header">
+              <span>ترجمة عناوين الشبكة</span>
+              <span>NAT & PAT TRANSLATION</span>
+            </div>
+
+            <h3 class="text-lg sm:text-xl font-black text-indigoNight-900 mb-2">
+              كيف يتشارك عشرات الأجهزة عنوان IP عامًا واحدًا؟ (NAT / PAT)
+            </h3>
+            <p class="text-xs sm:text-sm leading-relaxed text-slate-700 mb-3 text-justify">
+              يمنحك مزود خدمة الإنترنت عادةً عنوان <span class="font-mono font-bold text-amber-700">Public IP</span> واحدًا فقط لمنزلك أو مكتبك، بينما تملك داخليًا هواتف وحواسيب وطابعات تحمل عناوين <span class="font-mono font-bold text-emerald-800">Private IPs</span> غير صالحة للعبور في الإنترنت. هنا تتدخل تقنية <strong class="font-mono text-indigo-800">NAT / PAT</strong> داخل الراوتر.
+            </p>
+
+            <!-- NAT Translation Table Example -->
+            <div class="overflow-hidden rounded-xl border border-slate-300 shadow-xs mb-3">
+              <div class="bg-indigoNight-900 text-emerald-300 font-mono text-[11px] font-bold px-3 py-1.5 flex justify-between">
+                <span>ROUTER NAT / PAT TRANSLATION TABLE</span>
+                <span>PUBLIC IP: 41.105.88.14</span>
+              </div>
+              <table class="w-full text-right border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 text-indigoNight-900 border-b border-slate-300">
+                    <th class="p-2 font-extrabold">الجهاز الداخلي</th>
+                    <th class="p-2 font-extrabold">العنوان والمنفذ الداخلي</th>
+                    <th class="p-2 font-extrabold">الترجمة الخارجية (PAT)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 bg-white font-mono text-[11px]">
+                  <tr>
+                    <td class="p-2 font-sans font-bold">حاسوب المكتب</td>
+                    <td class="p-2 text-emerald-800">192.168.1.5 : 51420</td>
+                    <td class="p-2 text-indigo-800 font-bold">41.105.88.14 : 6001</td>
+                  </tr>
+                  <tr class="bg-slate-50">
+                    <td class="p-2 font-sans font-bold">الهاتف الذكي</td>
+                    <td class="p-2 text-emerald-800">192.168.1.8 : 49210</td>
+                    <td class="p-2 text-indigo-800 font-bold">41.105.88.14 : 6002</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-sans font-bold">جهاز اللابتوب</td>
+                    <td class="p-2 text-emerald-800">192.168.1.12 : 53890</td>
+                    <td class="p-2 text-indigo-800 font-bold">41.105.88.14 : 6003</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="space-y-2.5 text-xs text-slate-800">
+              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                <strong class="text-emerald-900">سر أرقام المنافذ (<span class="font-mono">PAT - Port Address Translation</span>):</strong>
+                يضيف الراوتر رقم منفذ خارجي فريدًا لكل جهاز (<span class="font-mono">:6001</span> لحاسوبك، <span class="font-mono">:6002</span> لهاتفك)؛ فعندما يعود الرد من خادم البريد إلى المنفذ <span class="font-mono">:6001</span>، يعرف الراوتر فورًا أن الرسالة تخص حاسوب مكتبك دون أي خطأ.
+              </div>
+
+              <div class="p-2.5 rounded-xl bg-indigoNight-900 text-white flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-[11px] font-bold text-amber-400">فائدة أمنية إضافية</div>
+                  <div class="text-xs text-slate-200">
+                    يعمل <span class="font-mono text-emerald-300">NAT</span> كحاجز طبيعي يخفي عناوين أجهزتك الداخلية عن الإنترنت الخارجي فلا يمكن لأي جهة خارجية بدء اتصال مباشر بها دون إذن.
+                  </div>
+                </div>
+                <span class="font-mono text-base font-black text-emerald-400 shrink-0">NAT/PAT</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الدرس 03 • ترجمة العناوين NAT و PAT</span>
+            <span class="page-badge">07</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- =========================================================
+           SPREAD 4 (Pages 8 - 9): Unit 4 (TCP vs UDP & Ports)
+      ========================================================== -->
+      <section class="spread" data-spread="4" aria-label="الصفحتان 8 و 9">
+        <!-- PAGE 8 (Right Page): TCP vs UDP & 3-Way Handshake -->
+        <article class="mag-page page-right">
+          <div>
+            <div class="running-header">
+              <span>الوحدة الرابعة • بروتوكولات النقل والتطبيقات</span>
+              <span>TCP 3-WAY HANDSHAKE VS UDP</span>
+            </div>
+
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded bg-indigoNight-900 text-emerald-400 font-mono text-xs font-bold">UNIT 04</span>
+              <span class="text-xs font-extrabold text-indigo-700">الدرس الرابع</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black text-indigoNight-900 mb-2 leading-tight">
+              بروتوكولات النقل: الموثوقية مع TCP والسرعة مع UDP
+            </h2>
+
+            <p class="editorial-lead text-xs sm:text-sm leading-relaxed text-slate-700 mb-2.5 text-justify">
+              في طبقة النقل (<span class="font-mono font-bold text-indigo-800">Layer 4</span>)، تختار التطبيقات بين بروتوكولين رئيسيين حسب طبيعة البيانات: إما ضمان وصول كل حرف بالترتيب دون نقص عبر <strong class="font-mono text-emerald-800">TCP</strong>، أو البث الفوري فائق السرعة دون انتظار إعادة الإرسال عبر <strong class="font-mono text-amber-700">UDP</strong>.
+            </p>
+
+            <!-- Custom SVG Diagram: TCP Three-Way Handshake -->
+            <figure class="my-2 bg-indigoNight-950 rounded-xl p-2.5 border border-slate-300">
+              <svg viewBox="0 0 500 185" class="w-full h-auto">
+                <rect x="0" y="0" width="500" height="185" rx="8" fill="#070a1c" />
+                <text x="250" y="20" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="10.5" font-weight="700">TCP THREE-WAY HANDSHAKE (المصافحة الثلاثية)</text>
+
+                <!-- Client & Server Pillars -->
+                <rect x="55" y="34" width="95" height="28" rx="5" fill="#065f46" />
+                <text x="102" y="52" text-anchor="middle" fill="#fff" font-family="Cairo" font-size="10" font-weight="700">العميل (جهازك)</text>
+                <line x1="102" y1="62" x2="102" y2="168" stroke="#34d399" stroke-width="2" stroke-dasharray="4 3" />
+
+                <rect x="350" y="34" width="95" height="28" rx="5" fill="#312e81" />
+                <text x="397" y="52" text-anchor="middle" fill="#fff" font-family="Cairo" font-size="10" font-weight="700">الخادم (Server)</text>
+                <line x1="397" y1="62" x2="397" y2="168" stroke="#818cf8" stroke-width="2" stroke-dasharray="4 3" />
+
+                <!-- 1. SYN -->
+                <line x1="105" y1="78" x2="390" y2="96" stroke="#34d399" stroke-width="2.2" />
+                <polygon points="388,91 396,96 387,100" fill="#34d399" />
+                <rect x="175" y="69" width="150" height="18" rx="4" fill="#0f292e" />
+                <text x="250" y="81" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono" font-size="9" font-weight="700">1. SYN (هل أنت جاهز؟)</text>
+
+                <!-- 2. SYN-ACK -->
+                <line x1="394" y1="112" x2="109" y2="130" stroke="#fbbf24" stroke-width="2.2" />
+                <polygon points="111,125 103,130 112,134" fill="#fbbf24" />
+                <rect x="165" y="103" width="170" height="18" rx="4" fill="#451a03" />
+                <text x="250" y="115" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono" font-size="9" font-weight="700">2. SYN-ACK (نعم، مستعد)</text>
+
+                <!-- 3. ACK -->
+                <line x1="105" y1="146" x2="390" y2="162" stroke="#818cf8" stroke-width="2.2" />
+                <polygon points="388,157 396,162 387,166" fill="#818cf8" />
+                <rect x="170" y="137" width="160" height="18" rx="4" fill="#1e1b4b" />
+                <text x="250" y="149" text-anchor="middle" fill="#c7d2fe" font-family="JetBrains Mono" font-size="9" font-weight="700">3. ACK (لنبدأ نقل البيانات)</text>
+              </svg>
+              <figcaption class="text-[11px] text-emerald-300 font-semibold text-center mt-1">
+                شكل 4.1: المصافحة الثلاثية في بروتوكول TCP لتأسيس اتصال موثوق قبل إرسال أي بيانات
+              </figcaption>
+            </figure>
+
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div class="font-mono font-black text-emerald-800 mb-1">TCP (موثوق ومرتب)</div>
+                <p class="text-[11px] text-slate-700 leading-snug">
+                  يتحقق من وصول كل حزمة ويعيد إرسال المفقود. يُستخدم في: <strong>البريد الإلكتروني، تصفح الويب، ونقل الملفات</strong>.
+                </p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+                <div class="font-mono font-black text-amber-800 mb-1">UDP (سريع وخفيف)</div>
+                <p class="text-[11px] text-slate-700 leading-snug">
+                  يرسل البيانات فورًا دون مصافحة أو انتظار. يُستخدم في: <strong>مكالمات الفيديو، الألعاب المباشرة، واستعلامات DNS</strong>.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الوحدة 04 • بروتوكولات النقل TCP و UDP</span>
+            <span class="page-badge">08</span>
+          </div>
+        </article>
+
+        <!-- PAGE 9 (Left Page): Well-Known Ports Reference Table -->
+        <article class="mag-page page-left">
+          <div>
+            <div class="running-header">
+              <span>أرقام المنافذ القياسية</span>
+              <span>WELL-KNOWN APPLICATION PORTS</span>
+            </div>
+
+            <h3 class="text-lg sm:text-xl font-black text-indigoNight-900 mb-2">
+              بوابة التطبيقات: كيف يميّز جهازك بين المتصفح والإيميل؟
+            </h3>
+            <p class="text-xs sm:text-sm leading-relaxed text-slate-700 mb-3 text-justify">
+              إذا كان عنوان <span class="font-mono font-bold text-emerald-800">IP</span> يمثل عنوان المبنى، فإن <strong>رقم المنفذ (<span class="font-mono text-indigo-800">Port Number</span>)</strong> يمثل رقم الشقة داخل المبنى. بفضل أرقام المنافذ، تستطيع فتح متصفح الويب، إرسال بريد إلكتروني، وإجراء مكالمة فيديو على نفس الجهاز في اللحظة ذاتها دون اختلاط البيانات.
+            </p>
+
+            <div class="overflow-hidden rounded-xl border border-slate-300 shadow-xs mb-3">
+              <table class="w-full text-right border-collapse text-xs">
+                <thead>
+                  <tr class="bg-indigoNight-900 text-white">
+                    <th class="p-2 font-extrabold">البروتوكول</th>
+                    <th class="p-2 font-extrabold">رقم المنفذ (Port)</th>
+                    <th class="p-2 font-extrabold">النقل</th>
+                    <th class="p-2 font-extrabold">الوظيفة والتطبيق العملي</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 bg-white text-[11px]">
+                  <tr>
+                    <td class="p-2 font-mono font-bold text-indigo-800">HTTP / HTTPS</td>
+                    <td class="p-2 font-mono font-bold">80 / 443</td>
+                    <td class="p-2 font-mono text-emerald-700">TCP</td>
+                    <td class="p-2 text-slate-700">تصفح مواقع الويب (443 للتصفح المشفّر الآمن).</td>
+                  </tr>
+                  <tr class="bg-slate-50">
+                    <td class="p-2 font-mono font-bold text-emerald-800">SMTP</td>
+                    <td class="p-2 font-mono font-bold">25 / 587</td>
+                    <td class="p-2 font-mono text-emerald-700">TCP</td>
+                    <td class="p-2 text-slate-700">إرسال رسائل البريد الإلكتروني إلى الخادم.</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-mono font-bold text-emerald-800">IMAP / POP3</td>
+                    <td class="p-2 font-mono font-bold">993 / 995</td>
+                    <td class="p-2 font-mono text-emerald-700">TCP</td>
+                    <td class="p-2 text-slate-700">استقبال ومزامنة رسائل البريد الإلكتروني المشفّرة.</td>
+                  </tr>
+                  <tr class="bg-slate-50">
+                    <td class="p-2 font-mono font-bold text-amber-800">DNS</td>
+                    <td class="p-2 font-mono font-bold">53</td>
+                    <td class="p-2 font-mono text-amber-700">UDP/TCP</td>
+                    <td class="p-2 text-slate-700">ترجمة أسماء النطاقات إلى عناوين IP.</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-mono font-bold text-amber-800">DHCP</td>
+                    <td class="p-2 font-mono font-bold">67 / 68</td>
+                    <td class="p-2 font-mono text-amber-700">UDP</td>
+                    <td class="p-2 text-slate-700">توزيع إعدادات الشبكة وعناوين IP تلقائيًا.</td>
+                  </tr>
+                  <tr class="bg-slate-50">
+                    <td class="p-2 font-mono font-bold text-rose-800">SSH</td>
+                    <td class="p-2 font-mono font-bold">22</td>
+                    <td class="p-2 font-mono text-emerald-700">TCP</td>
+                    <td class="p-2 text-slate-700">الإدارة الآمنة والمشفرة للراوترات والسويتشات عن بُعد.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pull-quote text-xs">
+              <strong>معادلة الاتصال الكاملة (<span class="font-mono text-indigo-900">Socket</span>):</strong> يُعرّف أي اتصال في الإنترنت عبر دمج عنوان IP مع رقم المنفذ؛ مثل <span class="font-mono font-bold text-emerald-800">192.168.1.5:443</span>.
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الدرس 04 • جدول المنافذ القياسية</span>
+            <span class="page-badge">09</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- =========================================================
+           SPREAD 5 (Pages 10 - 11): Unit 5 (Routing & ARP Protocol)
+      ========================================================== -->
+      <section class="spread" data-spread="5" aria-label="الصفحتان 10 و 11">
+        <!-- PAGE 10 (Right Page): ARP Protocol (IP to MAC Resolution) -->
+        <article class="mag-page page-right">
+          <div>
+            <div class="running-header">
+              <span>الوحدة الخامسة • التوجيه بين الشبكات</span>
+              <span>ARP & PACKET FORWARDING</span>
+            </div>
+
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded bg-indigoNight-900 text-emerald-400 font-mono text-xs font-bold">UNIT 05</span>
+              <span class="text-xs font-extrabold text-indigo-700">الدرس الخامس</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black text-indigoNight-900 mb-2 leading-tight">
+              كيف يربط بروتوكول ARP بين عنوان IP وعنوان MAC؟
+            </h2>
+
+            <p class="editorial-lead text-xs sm:text-sm leading-relaxed text-slate-700 mb-3 text-justify">
+              عندما يريد جهازك إرسال حزمة إلى راوتر المكتب (<span class="font-mono font-bold">192.168.1.1</span>) عبر الشبكة المحلية، فإنه يعرف عنوان <span class="font-mono">IP</span> الخاص بالراوتر، لكن السويتش يحتاج إلى عنوان البطاقة الفيزيائية (<strong class="font-mono text-emerald-800">MAC Address</strong>) لتوصيل الإطار. هنا ينطلق بروتوكول <strong class="font-mono text-indigo-800">ARP</strong>!
+            </p>
+
+            <!-- Custom SVG Diagram: ARP Broadcast Request & Unicast Reply -->
+            <figure class="my-2 bg-indigoNight-950 rounded-xl p-2.5 border border-slate-300">
+              <svg viewBox="0 0 500 200" class="w-full h-auto">
+                <rect x="0" y="0" width="500" height="200" rx="8" fill="#070a1c" />
+                <text x="250" y="20" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="10.5" font-weight="700">ARP RESOLUTION: BROADCAST REQUEST → UNICAST REPLY</text>
+
+                <!-- Step 1: ARP Request (Broadcast) -->
+                <rect x="20" y="34" width="460" height="72" rx="7" fill="#11183c" stroke="#fbbf24" stroke-width="1.2" />
+                <text x="250" y="50" text-anchor="middle" fill="#fbbf24" font-family="Cairo" font-size="9.5" font-weight="700">1. طلب ARP عام (Broadcast FF:FF:FF:FF:FF:FF): من يملك العنوان 192.168.1.1؟</text>
+
+                <rect x="35" y="60" width="90" height="36" rx="5" fill="#065f46" />
+                <text x="80" y="76" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="8.5" font-weight="700">PC (.1.5)</text>
+                <text x="80" y="89" text-anchor="middle" fill="#a7f3d0" font-family="Cairo" font-size="8">يسأل الجميع</text>
+
+                <line x1="125" y1="78" x2="215" y2="78" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 2" />
+                <rect x="215" y="60" width="85" height="36" rx="5" fill="#1e293b" />
+                <text x="257" y="76" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="8.5">PC (.1.9)</text>
+                <text x="257" y="89" text-anchor="middle" fill="#64748b" font-family="Cairo" font-size="8">يتجاهل الطلب</text>
+
+                <line x1="300" y1="78" x2="375" y2="78" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 2" />
+                <rect x="375" y="60" width="92" height="36" rx="5" fill="#312e81" stroke="#34d399" stroke-width="1.2" />
+                <text x="421" y="76" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="8.5" font-weight="700">Router (.1.1)</text>
+                <text x="421" y="89" text-anchor="middle" fill="#6ee7b7" font-family="Cairo" font-size="8">أنا صاحب العنوان!</text>
+
+                <!-- Step 2: ARP Reply (Unicast) -->
+                <rect x="20" y="116" width="460" height="72" rx="7" fill="#0f292e" stroke="#34d399" stroke-width="1.2" />
+                <text x="250" y="132" text-anchor="middle" fill="#34d399" font-family="Cairo" font-size="9.5" font-weight="700">2. رد ARP مباشر (Unicast): عنواني الفيزيائي هو AA:BB:CC:11:22:33</text>
+
+                <rect x="35" y="142" width="130" height="36" rx="5" fill="#065f46" stroke="#34d399" stroke-width="1.2" />
+                <text x="100" y="158" text-anchor="middle" fill="#fff" font-family="Cairo" font-size="8.5" font-weight="700">يحفظ النتيجة في ARP Cache</text>
+                <text x="100" y="171" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="7.5">192.168.1.1 → AA:BB:CC...</text>
+
+                <line x1="345" y1="160" x2="172" y2="160" stroke="#34d399" stroke-width="2.2" />
+                <polygon points="175,155 166,160 175,165" fill="#34d399" />
+
+                <rect x="345" y="142" width="122" height="36" rx="5" fill="#312e81" />
+                <text x="406" y="158" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="8.5" font-weight="700">Router (.1.1)</text>
+                <text x="406" y="171" text-anchor="middle" fill="#c7d2fe" font-family="Cairo" font-size="8">يرد مباشرة على PC (.1.5)</text>
+              </svg>
+              <figcaption class="text-[11px] text-emerald-300 font-semibold text-center mt-1">
+                شكل 5.1: آلية عمل بروتوكول ARP لاكتشاف عنوان MAC المقابل لعنوان IP داخل الشبكة المحلية
+              </figcaption>
+            </figure>
+
+            <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-700 leading-relaxed">
+              <strong>ذاكرة التخزين المؤقت (<span class="font-mono text-indigo-800">ARP Cache</span>):</strong> يحتفظ جهازك بجدول يربط كل IP بـ MAC لبضع دقائق لتجنب إرسال طلبات ARP متكررة، ويمكنك عرضه بكتابة الأمر <span class="font-mono font-bold text-emerald-800">arp -a</span> في موجه الأوامر.
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الوحدة 05 • بروتوكول ARP وجدول العناوين</span>
+            <span class="page-badge">10</span>
+          </div>
+        </article>
+
+        <!-- PAGE 11 (Left Page): Static vs Dynamic Routing & Troubleshooting Toolkit -->
+        <article class="mag-page page-left">
+          <div>
+            <div class="running-header">
+              <span>التوجيه الديناميكي وأدوات التشخيص</span>
+              <span>STATIC VS DYNAMIC ROUTING</span>
+            </div>
+
+            <h3 class="text-lg sm:text-xl font-black text-indigoNight-900 mb-2">
+              كيف تختار الراوترات أسرع طريق في الإنترنت؟
+            </h3>
+            <p class="text-xs sm:text-sm leading-relaxed text-slate-700 mb-3 text-justify">
+              يحتفظ كل راوتر بخريطة تُسمى <strong>جدول التوجيه (<span class="font-mono text-indigo-800">Routing Table</span>)</strong> يوضح الشبكات المتاحة وأفضل منفذ للوصول إليها، ويتم بناء هذا الجدول بإحدى طريقتين:
+            </p>
+
+            <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs">
+              <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-300">
+                <div class="font-extrabold text-indigoNight-900 mb-1">1. التوجيه الثابت (<span class="font-mono text-indigo-700">Static</span>)</div>
+                <p class="text-[11px] text-slate-700 leading-snug">
+                  يكتب مهندس الشبكة المسارات يدويًا. مثالي للشبكات الصغيرة والفرعية، لكنه لا يتكيف تلقائيًا إذا انقطع أحد الكابلات.
+                </p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300">
+                <div class="font-extrabold text-emerald-950 mb-1">2. التوجيه الديناميكي (<span class="font-mono text-emerald-700">Dynamic</span>)</div>
+                <p class="text-[11px] text-slate-700 leading-snug">
+                  تتبادل الراوترات الخرائط تلقائيًا عبر بروتوكولات مثل <strong class="font-mono">OSPF</strong> (داخل المؤسسات) و<strong class="font-mono">BGP</strong> (عمود الإنترنت الفقري) وتعيد التوجيه فور تعطل أي مسار.
+                </p>
+              </div>
+            </div>
+
+            <!-- Network Engineer Troubleshooting Toolkit -->
+            <div class="rounded-xl border border-indigoNight-900 overflow-hidden mb-3">
+              <div class="bg-indigoNight-900 text-emerald-400 font-bold text-xs px-3 py-2 flex items-center justify-between">
+                <span>حقيبة أدوات فحص الشبكة للمهندس (CLI Toolkit)</span>
+                <span class="font-mono text-[10px]">TERMINAL / CMD</span>
+              </div>
+              <div class="p-2.5 bg-white space-y-2 text-xs">
+                <div class="flex items-start gap-2">
+                  <span class="font-mono font-bold text-xs bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded shrink-0">ipconfig / ip a</span>
+                  <span class="text-slate-700">عرض عنوان IP وقناع الشبكة والبوابة الافتراضية (<span class="font-mono">Default Gateway</span>) لجهازك.</span>
+                </div>
+                <div class="flex items-start gap-2">
+                  <span class="font-mono font-bold text-xs bg-indigo-100 text-indigo-900 px-2 py-0.5 rounded shrink-0">ping</span>
+                  <span class="text-slate-700">اختبار الوصول إلى جهاز أو خادم وقياس زمن الاستجابة (<span class="font-mono">Latency ms</span>).</span>
+                </div>
+                <div class="flex items-start gap-2">
+                  <span class="font-mono font-bold text-xs bg-amber-100 text-amber-900 px-2 py-0.5 rounded shrink-0">tracert / traceroute</span>
+                  <span class="text-slate-700">تتبع كل راوتر تمر به رسالتك خطوة بخطوة حتى تصل إلى الخادم المستهدف.</span>
+                </div>
+                <div class="flex items-start gap-2">
+                  <span class="font-mono font-bold text-xs bg-rose-100 text-rose-900 px-2 py-0.5 rounded shrink-0">nslookup</span>
+                  <span class="text-slate-700">فحص خادم <span class="font-mono">DNS</span> واستخراج عنوان IP المقابل لأي اسم نطاق.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pull-quote text-xs">
+              <strong>تلميح عملي:</strong> جرّب كتابة <span class="font-mono font-bold text-emerald-800">tracert google.com</span> لترى بعينيك قفزات الراوترات (<span class="font-mono">Hops</span>) من منزلك عبر مزود الخدمة حتى خوادم جوجل!
+            </div>
+          </div>
+
+          <div class="running-footer">
+            <span>الدرس 05 • التوجيه وأدوات التشخيص</span>
+            <span class="page-badge">11</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- =========================================================
+           SPREAD 6: BACK COVER / INTERACTIVE LAB & QUIZ (Page 12)
+      ========================================================== -->
+      <section class="spread single-cover-mode" data-spread="6" aria-label="الغلاف الخلفي والتحدي التطبيقي">
+        <div class="front-cover-sheet rounded-xl border border-emerald-400/35">
+          <div class="absolute inset-3 border border-emerald-300/20 rounded-lg pointer-events-none"></div>
+
+          <!-- Header -->
+          <div class="relative z-10">
+            <div class="flex items-center justify-between text-xs font-bold text-emerald-400 border-b border-emerald-400/25 pb-2 mb-2">
+              <span>الغلاف الخلفي • المختبر التطبيقي للعدد الثاني</span>
+              <span class="font-mono">PAGE 12 • EMAIL & DNS LAB</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white">ركن التحدي التطبيقي</h2>
+            <p class="text-xs sm:text-sm text-indigo-200 mt-1">
+              حاكي سيناريو <strong>إرسال البريد الإلكتروني في الحي</strong> على <span class="font-mono font-bold text-emerald-300">Cisco Packet Tracer</span>:
+            </p>
+          </div>
+
+          <!-- Interactive Lab Checklist (4 Steps) -->
+          <div class="relative z-10 my-2.5 bg-indigoNight-900/90 border border-emerald-400/35 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-emerald-300">قائمة مهام المختبر العملي (انقر للتأشير):</span>
+              <span id="lab-progress" class="font-mono text-xs font-bold text-emerald-400">0 / 4 مكتمل</span>
+            </div>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-indigoNight-950/75 hover:bg-indigoNight-950 cursor-pointer border border-indigo-800/60">
+              <input type="checkbox" class="lab-check mt-0.5 accent-emerald-400 w-4 h-4 cursor-pointer" />
+              <span class="text-xs text-slate-200">إعداد خادم <strong>DHCP</strong> لتوزيع عناوين <span class="font-mono text-emerald-300">IP</span> تلقائيًا على جهازي المرسل والمستقبل.</span>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-indigoNight-950/75 hover:bg-indigoNight-950 cursor-pointer border border-indigo-800/60">
+              <input type="checkbox" class="lab-check mt-0.5 accent-emerald-400 w-4 h-4 cursor-pointer" />
+              <span class="text-xs text-slate-200">تفعيل خدمة <strong>DNS</strong> وربط اسم نطاق الخادم (<span class="font-mono text-indigo-300">mail.local</span>) بعنوانه الرقمي IP.</span>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-indigoNight-950/75 hover:bg-indigoNight-950 cursor-pointer border border-indigo-800/60">
+              <input type="checkbox" class="lab-check mt-0.5 accent-emerald-400 w-4 h-4 cursor-pointer" />
+              <span class="text-xs text-slate-200">ضبط خدمة البريد الإلكتروني (<span class="font-mono text-amber-300">SMTP / POP3</span>) وإنشاء حسابين للمستخدمين.</span>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-indigoNight-950/75 hover:bg-indigoNight-950 cursor-pointer border border-indigo-800/60">
+              <input type="checkbox" class="lab-check mt-0.5 accent-emerald-400 w-4 h-4 cursor-pointer" />
+              <span class="text-xs text-slate-200">إرسال رسالة إلكترونية من جهازك والتحقق من وصولها لصندوق صديقك عبر وضع <span class="font-mono text-emerald-400">Simulation</span>.</span>
+            </label>
+          </div>
+
+          <!-- Quick Interactive Knowledge Quiz -->
+          <div class="relative z-10 bg-indigoNight-900/90 border border-indigo-400/35 rounded-xl p-3">
+            <div class="text-xs font-extrabold text-amber-300 mb-1.5">
+              اختبار سريع: ما التقنية التي يستخدمها راوتر منزلك لاستبدال عنوان IP الداخلي لجهازك بعنوان IP العام عند الاتصال بالإنترنت؟
+            </div>
+            <div class="grid grid-cols-2 gap-2" id="quiz-options">
+              <button type="button" data-correct="false" class="quiz-btn text-right px-3 py-2 rounded-lg bg-indigoNight-950 hover:bg-indigoNight-800 border border-indigo-800 text-xs font-bold text-slate-200 transition cursor-pointer">
+                أ) VLAN Tagging
+              </button>
+              <button type="button" data-correct="true" class="quiz-btn text-right px-3 py-2 rounded-lg bg-indigoNight-950 hover:bg-indigoNight-800 border border-indigo-800 text-xs font-bold text-slate-200 transition cursor-pointer">
+                ب) NAT (Network Address Translation)
+              </button>
+              <button type="button" data-correct="false" class="quiz-btn text-right px-3 py-2 rounded-lg bg-indigoNight-950 hover:bg-indigoNight-800 border border-indigo-800 text-xs font-bold text-slate-200 transition cursor-pointer">
+                ج) ARP Broadcast
+              </button>
+              <button type="button" data-correct="false" class="quiz-btn text-right px-3 py-2 rounded-lg bg-indigoNight-950 hover:bg-indigoNight-800 border border-indigo-800 text-xs font-bold text-slate-200 transition cursor-pointer">
+                د) STP (Spanning Tree)
+              </button>
+            </div>
+            <div id="quiz-feedback" class="mt-2 text-xs font-bold hidden"></div>
+          </div>
+
+          <!-- Magazine Colophon & Return to Cover -->
+          <div class="relative z-10 pt-2.5 mt-2 border-t border-emerald-400/20 flex items-center justify-between text-[11px] text-slate-300">
+            <div>
+              <div class="font-extrabold text-white">مجلة الشبكات • NETWORKING MAGAZINE</div>
+              <div class="text-slate-400">العدد الثاني — إصدار التطبيقات والبروتوكولات | طبعة تفاعلية</div>
+            </div>
+            <button id="btn-back-cover" type="button" class="px-3.5 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold text-xs transition cursor-pointer">
+              العودة للغلاف ↻
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Bottom Page Flipper Controls -->
+  <footer class="bottom-controls relative z-30 bg-indigoNight-950/90 backdrop-blur-md border-t border-emerald-500/25 px-4 py-2.5 flex items-center justify-center gap-4">
+    <button id="btn-prev" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigoNight-800 hover:bg-indigoNight-700 disabled:opacity-40 disabled:pointer-events-none border border-indigo-500/35 text-white text-sm font-bold transition cursor-pointer">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+      </svg>
+      <span>الصفحة السابقة</span>
+    </button>
+
+    <div class="px-4 py-1.5 rounded-xl bg-indigoNight-900 border border-emerald-500/35 text-center min-w-[165px]">
+      <span id="page-indicator" class="text-xs sm:text-sm font-extrabold text-emerald-300">الغلاف الرئيسي (ص 1)</span>
+    </div>
+
+    <button id="btn-next" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white text-sm font-bold shadow-[0_0_15px_rgba(16,185,129,0.4)] transition cursor-pointer">
+      <span>الصفحة التالية</span>
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+      </svg>
+    </button>
+  </footer>
+
+  <script>
+    (function () {
+      const spreads = Array.from(document.querySelectorAll('.spread'));
+      const totalSpreads = spreads.length;
+      let currentSpread = 0;
+      let zoomLevel = 1;
+
+      const spreadLabels = [
+        'الغلاف الرئيسي (ص 1)',
+        'الافتتاحية والوحدة 1: الإيميل (ص 2-3)',
+        'الوحدة 2: العنونة و Subnetting (ص 4-5)',
+        'الوحدة 3: DHCP و DNS و NAT (ص 6-7)',
+        'الوحدة 4: TCP و UDP والمنافذ (ص 8-9)',
+        'الوحدة 5: التوجيه و ARP (ص 10-11)',
+        'الغلاف الخلفي والتحدي (ص 12)'
+      ];
+
+      const bookEl = document.getElementById('magazine-book');
+      const pageIndicator = document.getElementById('page-indicator');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const dotsContainer = document.getElementById('spread-dots');
+
+      // Build Quick Navigation Dots in Top Bar
+      spreads.forEach((_, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.title = spreadLabels[idx];
+        dot.className = 'h-2.5 rounded-full transition-all duration-300 cursor-pointer ' +
+          (idx === 0 ? 'w-7 bg-emerald-400' : 'w-2.5 bg-slate-600 hover:bg-slate-400');
+        dot.addEventListener('click', () => goToSpread(idx));
+        dotsContainer.appendChild(dot);
+      });
+
+      function updateDots() {
+        const dots = dotsContainer.querySelectorAll('button');
+        dots.forEach((dot, idx) => {
+          if (idx === currentSpread) {
+            dot.className = 'h-2.5 w-7 rounded-full bg-emerald-400 transition-all duration-300 cursor-pointer';
+          } else {
+            dot.className = 'h-2.5 w-2.5 rounded-full bg-slate-600 hover:bg-slate-400 transition-all duration-300 cursor-pointer';
+          }
+        });
+      }
+
+      function goToSpread(targetIndex) {
+        if (targetIndex < 0 || targetIndex >= totalSpreads || targetIndex === currentSpread) return;
+
+        const direction = targetIndex > currentSpread ? 'next' : 'prev';
+        const oldSpread = spreads[currentSpread];
+        const newSpread = spreads[targetIndex];
+
+        // Apply 3D page flip transition classes
+        oldSpread.classList.remove('active');
+        oldSpread.classList.add(direction === 'next' ? 'flip-out-next' : 'flip-out-prev');
+
+        setTimeout(() => {
+          oldSpread.classList.remove('flip-out-next', 'flip-out-prev');
+        }, 550);
+
+        newSpread.classList.add('active');
+        currentSpread = targetIndex;
+
+        // Scroll internal pages back to top
+        newSpread.querySelectorAll('.mag-page').forEach(p => { p.scrollTop = 0; });
+
+        updateUI();
+        closeToc();
+      }
+
+      function updateUI() {
+        pageIndicator.textContent = spreadLabels[currentSpread];
+        btnPrev.disabled = currentSpread === 0;
+        btnNext.disabled = currentSpread === totalSpreads - 1;
+        updateDots();
+      }
+
+      // Navigation Buttons
+      btnPrev.addEventListener('click', () => goToSpread(currentSpread - 1));
+      btnNext.addEventListener('click', () => goToSpread(currentSpread + 1));
+
+      const btnOpenIssue = document.getElementById('btn-open-issue');
+      if (btnOpenIssue) {
+        btnOpenIssue.addEventListener('click', () => goToSpread(1));
+      }
+
+      const btnBackCover = document.getElementById('btn-back-cover');
+      if (btnBackCover) {
+        btnBackCover.addEventListener('click', () => goToSpread(0));
+      }
+
+      // Table of Contents Drawer Logic
+      const tocDrawer = document.getElementById('toc-drawer');
+      const tocBackdrop = document.getElementById('toc-backdrop');
+      const btnToc = document.getElementById('btn-toc');
+      const btnCloseToc = document.getElementById('btn-close-toc');
+
+      function openToc() {
+        tocBackdrop.classList.remove('hidden');
+        tocDrawer.classList.remove('translate-x-full');
+      }
+
+      function closeToc() {
+        tocDrawer.classList.add('translate-x-full');
+        tocBackdrop.classList.add('hidden');
+      }
+
+      btnToc.addEventListener('click', openToc);
+      btnCloseToc.addEventListener('click', closeToc);
+      tocBackdrop.addEventListener('click', closeToc);
+
+      // Jump-to-page buttons
+      document.querySelectorAll('[data-goto]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-goto'), 10);
+          goToSpread(idx);
+        });
+      });
+
+      // Keyboard Arrow Navigation (RTL: Left Arrow = Next Page, Right Arrow = Previous Page)
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeToc();
+        } else if (e.key === 'ArrowLeft') {
+          goToSpread(currentSpread + 1);
+        } else if (e.key === 'ArrowRight') {
+          goToSpread(currentSpread - 1);
+        }
+      });
+
+      // Touch Swipe Support for Mobile & Tablets
+      let touchStartX = 0;
+      let touchEndX = 0;
+      const stage = document.getElementById('stage-wrapper');
+
+      stage.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+
+      stage.addEventListener('touchend', (e) => {
+        touchEndX = e.changedTouches[0].screenX;
+        const diff = touchStartX - touchEndX;
+        if (diff < -55) {
+          goToSpread(currentSpread + 1);
+        } else if (diff > 55) {
+          goToSpread(currentSpread - 1);
+        }
+      }, { passive: true });
+
+      // Zoom Controls
+      const zoomLabel = document.getElementById('zoom-label');
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        if (zoomLevel < 1.2) {
+          zoomLevel = Math.round((zoomLevel + 0.1) * 10) / 10;
+          bookEl.style.transform = `scale(${zoomLevel})`;
+          zoomLabel.textContent = `${Math.round(zoomLevel * 100)}%`;
+        }
+      });
+
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        if (zoomLevel > 0.8) {
+          zoomLevel = Math.round((zoomLevel - 0.1) * 10) / 10;
+          bookEl.style.transform = `scale(${zoomLevel})`;
+          zoomLabel.textContent = `${Math.round(zoomLevel * 100)}%`;
+        }
+      });
+
+      // Fullscreen Toggle
+      document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      // Print / Save as PDF
+      document.getElementById('btn-print').addEventListener('click', () => {
+        window.print();
+      });
+
+      // Interactive Lab Checklist Counter (Page 12)
+      const labChecks = Array.from(document.querySelectorAll('.lab-check'));
+      const labProgress = document.getElementById('lab-progress');
+      labChecks.forEach(chk => {
+        chk.addEventListener('change', () => {
+          const done = labChecks.filter(c => c.checked).length;
+          labProgress.textContent = `${done} / ${labChecks.length} مكتمل`;
+          labProgress.className = done === labChecks.length
+            ? 'font-mono text-xs font-bold text-amber-300'
+            : 'font-mono text-xs font-bold text-emerald-400';
+        });
+      });
+
+      // Interactive Quiz Logic (Page 12)
+      const quizBtns = Array.from(document.querySelectorAll('.quiz-btn'));
+      const quizFeedback = document.getElementById('quiz-feedback');
+      quizBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const isCorrect = btn.getAttribute('data-correct') === 'true';
+          quizBtns.forEach(b => {
+            b.classList.remove('border-emerald-400', 'bg-emerald-950/80', 'border-rose-400', 'bg-rose-950/80');
+          });
+          quizFeedback.classList.remove('hidden');
+
+          if (isCorrect) {
+            btn.classList.add('border-emerald-400', 'bg-emerald-950/80');
+            quizFeedback.textContent = '✓ إجابة صحيحة! تقنية NAT (Network Address Translation) في راوتر منزلك تستبدل عنوان IP الداخلي لجهازك بعنوان IP العام عند الخروج إلى الإنترنت.';
+            quizFeedback.className = 'mt-2 text-xs font-bold text-emerald-400';
+          } else {
+            btn.classList.add('border-rose-400', 'bg-rose-950/80');
+            quizFeedback.textContent = '✕ حاول مرة أخرى: تذكّر أن ترجمة العناوين الخاصة إلى عنوان عام تتم عبر NAT.';
+            quizFeedback.className = 'mt-2 text-xs font-bold text-rose-400';
+          }
+        });
+      });
+
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
