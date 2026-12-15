@@ -338,6 +338,50 @@
         box-shadow: none !important;
       }
     }
+    /* شريط التبديل بين الأعداد */
+.issue-switcher {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.issue-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  color: #cbd5e1;
+  transition: all 0.25s ease;
+  white-space: nowrap;
+}
+
+.issue-btn:hover {
+  color: #ffffff;
+  background: rgba(56, 189, 248, 0.15);
+}
+
+.issue-btn.active {
+  background: linear-gradient(135deg, #0284c7, #0ea5e9);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.45);
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .issue-btn {
+    padding: 4px 9px;
+    font-size: 11.5px;
+  }
+}
   </style>
 </head>
 <body>
